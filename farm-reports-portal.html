@@ -568,7 +568,7 @@
             if (k[0] === "!") return;
             var cell = ws[k];
             if (cell.v instanceof Date) cell.z = k === "B3" ? "dd/mm/yyyy hh:mm" : "dd/mm/yyyy";
-            else if (cell.t === "n") cell.z = "#,##0.0";
+            else if (cell.t === "n") cell.z = Number.isInteger(cell.v) ? "#,##0" : "#,##0.0";
           });
           ws["!cols"] = [{ wch: 38 }, { wch: 14 }, { wch: 12 }, { wch: 62 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 11 }, { wch: 9 }, { wch: 12 }, { wch: 12 }, { wch: 10 }, { wch: 10 }];
           XLSX.utils.book_append_sheet(wb, ws, "Summary");
