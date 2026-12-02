@@ -557,8 +557,10 @@
       function shortDate(key) { var p = key.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString("en-AU", { day: "numeric", month: "short" }); }
       function roll(vals, n) { return vals.map(function (_, i) { var w = vals.slice(Math.max(0, i - n + 1), i + 1).filter(num); return w.length ? w.reduce(function (s, x) { return s + x; }, 0) / w.length : null; }); }
       function chartImage(title, subtitle, cfg) {
+        // Give Chart.js the logical size; devicePixelRatio scales the bitmap up for print.
+        // (Setting the bitmap size here made Chart.js lay out at 3x and shrank every font.)
         var cv = document.createElement("canvas");
-        cv.width = CHART_W * SCALE; cv.height = CHART_H * SCALE;
+        cv.width = CHART_W; cv.height = CHART_H;
         cv.style.width = CHART_W + "px"; cv.style.height = CHART_H + "px";
         var white = { id: "white", beforeDraw: function (c) { var x = c.ctx; x.save(); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.restore(); } };
         var opts = cfg.options || {};
