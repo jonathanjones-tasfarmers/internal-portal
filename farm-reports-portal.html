@@ -238,6 +238,12 @@
       // ------------------------------------------------------------
       // Per cohort and per farm figures
       // ------------------------------------------------------------
+      function abateOf(rows) {
+        if (!rows.length) return null;
+        var b = sum(rows.map(function (r) { return r.baseline_ch4_g_per_hd_day; }));
+        return b > 0 ? 100 * sum(rows.map(function (r) { return r.methane_abated_g_per_hd_day; })) / b : null;
+      }
+
       function cohortFigures(site, sites) {
         var c = { site: site, cohort: cohortOf(site), closed: P.isClosed(site, sites) };
         var econ = D.econ.filter(function (r) { return r.farm_name === site; });
@@ -264,9 +270,11 @@
         c.co2eT = c.econSF && num(c.econSF.cumulative_ch4_abated_kg_per_head) && num(c.econSF.representative_head_count)
           ? c.econSF.cumulative_ch4_abated_kg_per_head * c.econSF.representative_head_count * CO2E_PER_KG_CH4 / 1000 : 0;
 
-        // Modelled abatement: mean of the daily KleenGrow rates that exist.
-        c.abateRates = emis.filter(function (r) { return r.treatment === "seafeed" && num(r.abatement_rate); }).map(function (r) { return r.abatement_rate; });
-        c.abate = mean(c.abateRates);
+        // Modelled abatement: share of baseline methane removed over every
+        // KleenGrow day that has both figures (sum abated / sum baseline),
+        // so long, low-intake stretches count for what they are.
+        c.abateRows = emis.filter(function (r) { return r.treatment === "seafeed" && num(r.methane_abated_g_per_hd_day) && num(r.baseline_ch4_g_per_hd_day) && r.baseline_ch4_g_per_hd_day > 0; });
+        c.abate = abateOf(c.abateRows);
 
         // Intake: daily figures, a 0 means no logged visit (see Lick Blocks page), so leave it out.
         function intake(t) { return usage.filter(function (r) { return r.treatment === t && num(r.avg_consumption_g_per_hd_day) && r.avg_consumption_g_per_hd_day > 0; }).map(function (r) { return r.avg_consumption_g_per_hd_day; }); }
@@ -315,7 +323,7 @@
 
         // Methane
         F.co2eT = sum(cs.map(function (c) { return c.co2eT; }));
-        F.abate = mean([].concat.apply([], cs.map(function (c) { return c.abateRates; })));
+        F.abate = abateOf([].concat.apply([], cs.map(function (c) { return c.abateRows; })));
 
         // Intake against the 150 g target, every day of every cohort.
         var allSF = [].concat.apply([], cs.map(function (c) { return c.intakeSF; }));
@@ -377,9 +385,9 @@
           w = '<div class="fr-none">' + esc(F.adgNote || "No OptiWeigh growth figures yet.") + "</div>";
         }
         // Methane
-        var m = F.co2eT > 0 || num(F.abate)
+        var m = F.co2eT > 0
           ? '<div class="fr-big">' + fmt(F.co2eT, 1) + ' <small>t CO2e abated</small></div>' +
-            '<div class="fr-sub">Average modelled abatement <b>' + fmt(F.abate, 1) + '%</b> on KleenGrow days</div>'
+            '<div class="fr-sub">KleenGrow mobs\' methane cut by <b>' + fmt(F.abate, 1) + '%</b> on average (modelled)</div>'
           : '<div class="fr-none">No modelled abatement yet. It needs OptiWeigh liveweights to work out dry matter intake.</div>';
         // Intake
         var maxI = Math.max(TARGET_G, F.intakeSF || 0, F.intakeC || 0) * 1.1;
@@ -408,8 +416,8 @@
             '<td class="num">' + (c.adg ? fmt(c.adg.seafeed_adg) + " / " + fmt(c.adg.control_adg) : "–") + "</td>" +
             '<td class="num ' + (num(diff) ? (diff >= 0 ? "good" : "bad") : "") + '">' + (num(diff) ? (diff >= 0 ? "+" : "") + fmt(diff) : "–") + "</td>" +
             '<td class="num">' + fmt(mean(c.intakeSF)) + " / " + fmt(mean(c.intakeC)) + "</td>" +
-            '<td class="num">' + fmt(c.abate, 1) + "</td>" +
-            '<td class="num">' + fmt(c.co2eT, 1) + "</td>" +
+            '<td class="num">' + (c.co2eT > 0 ? fmt(c.abate, 1) : "–") + "</td>" +
+            '<td class="num">' + (c.co2eT > 0 ? fmt(c.co2eT, 1) : "–") + "</td>" +
             '<td class="num">' + money(c.blockCostSF + c.blockCostC) + "</td></tr>";
         }).join("");
         return '<div class="lp-table-wrap"><table class="lp-table"><thead><tr>' +
@@ -463,7 +471,7 @@
         document.getElementById("frMethod").innerHTML = [
           "<p><b>Every cohort counts.</b> Each farm's figures cover its whole history: every cohort from the farm's first day to the latest overnight data, not just the current cohort. The table under each farm shows each cohort on its own.</p>",
           "<p><b>Weight.</b> OptiWeigh average daily gain from start to date (LEL_ADG_Comparison, whole-cohort window), KleenGrow mob against control mob over the same dates. Cohorts are pooled by animal-days, the same way the pipelines pool the whole-Project figure.</p>",
-          "<p><b>Methane.</b> Modelled with the bromoform dose model (700 mg/kg block, Goloja et al. 2026, Charmley 2016 baseline). t CO2e abated = cumulative kg CH4 abated per head × KleenGrow head × 28, added up across cohorts. The abatement % is the average of the daily KleenGrow rates. Measured AgScent visits (Bowood) are in the workbook, not in these figures.</p>",
+          "<p><b>Methane.</b> Modelled with the bromoform dose model (700 mg/kg block, Goloja et al. 2026, Charmley 2016 baseline). t CO2e abated = cumulative kg CH4 abated per head × KleenGrow head × 28, added up across cohorts. The abatement % is the share of baseline methane removed across every KleenGrow day (total abated ÷ total baseline). Measured AgScent visits (Bowood) are in the workbook, not in these figures.</p>",
           "<p><b>Lick block intake.</b> Daily average g/head/day from the lick block visits (LEL_Lick_Block_Usage_History). Days that read 0 mean no visit was logged, so they are left out. The target is " + TARGET_G + " g/head/day.</p>",
           "<p><b>Cost.</b> Blocks fed are actual: the cost of every KleenGrow and control block placed (LEL_Economics_Data). Freight uses blocks delivered on Sea Forest orders (opening stock carried between cohorts is not counted twice) at $" + COSTS.freightPerTonne + "/t of " + COSTS.blockKg + " kg blocks. Setup ($" + fmt(COSTS.farmSetup) + " once), running costs ($" + fmt(COSTS.farmRunPerYear) + "/yr) and tissue sampling ($" + COSTS.tissuePerHeadYear + "/committed head/yr) are the Project's budget costings, as used in the Spend Model, because Xero does not split these by farm. Staff wages and governance are not included. Cost per t CO2e = total ÷ t CO2e abated.</p>",
           "<p><b>The Excel download</b> holds the farm's full history, every cohort, one row per day (weights are daily mob averages), with a Summary sheet matching this page and a Column guide sheet that explains every column. It is built in your browser from the same public layers, so it is always as current as the latest overnight run.</p>"
@@ -535,7 +543,7 @@
             ["Average daily gain, control", F.adgC, "g/day", "As above"],
             ["Difference (KleenGrow minus control)", F.adgDiff, "g/day", num(F.adgDiffPct) ? fmt(F.adgDiffPct, 1) + "% of control" : F.adgNote],
             ["Methane abated", F.co2eT, "t CO2e", "Cumulative kg CH4 abated per head x KleenGrow head x 28, all cohorts"],
-            ["Average modelled abatement", F.abate, "%", "Mean of daily KleenGrow abatement rates (bromoform dose model)"],
+            ["Average modelled abatement", F.abate, "%", "Total CH4 abated / total baseline CH4 over KleenGrow days (bromoform dose model)"],
             ["Lick block intake, KleenGrow", F.intakeSF, "g/head/day", "Mean of daily figures, days with no logged visit left out"],
             ["Lick block intake, control", F.intakeC, "g/head/day", "As above"],
             ["Intake as % of target", num(F.intakeSF) ? 100 * F.intakeSF / TARGET_G : null, "%", "Target " + TARGET_G + " g/head/day"],
