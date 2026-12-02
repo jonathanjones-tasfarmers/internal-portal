@@ -211,9 +211,12 @@
           query("LEL_Lick_Block_Usage_History", { orderBy: "snapshot_date ASC" }),
           query("LEL_ADG_Comparison", { where: notAgg("farm_name") + " AND window_days=9999", orderBy: "comparison_date ASC" }),
           query("LEL_LickBlock_Placements", { orderBy: "placement_time ASC" }),
-          query("LEL_Lick_Block_Orders_view", { orderBy: "order_date ASC" })
+          query("LEL_Lick_Block_Orders_view", { orderBy: "order_date ASC" }),
+          // Invoiced costs per farm (added 2 Dec 2026, Jono). If the layer
+          // can't be read, the page falls back to the budget costings.
+          query("LEL_Farm_Costs_view", { orderBy: "cost_date ASC" }).catch(function (e) { console.warn("Farm costs layer not readable, using budget costings", e); return null; })
         ]).then(function (r) {
-          D.dir = r[0]; D.econ = r[1]; D.emis = r[2]; D.usage = r[3]; D.adg = r[4]; D.place = r[5]; D.orders = r[6];
+          D.dir = r[0]; D.econ = r[1]; D.emis = r[2]; D.usage = r[3]; D.adg = r[4]; D.place = r[5]; D.orders = r[6]; D.costs = r[7];
         });
       }
 
@@ -335,29 +338,54 @@
         F.peakSF = allSF.length ? Math.max.apply(null, allSF) : null;
 
         // Cost since the farm began
-        F.blockSF = sum(cs.map(function (c) { return c.blockCostSF; }));
+        F.blockSF = sum(cs.map(function (c) { return c.blockCostSF; }));   // fed to date
         F.blockC = sum(cs.map(function (c) { return c.blockCostC; }));
-        var delivered = D.orders.filter(function (o) {
-          return farmOf(o.trial_site) === farm && !/opening stock|carried over/i.test(o.notes || "");
-        });
-        F.blocksDelivered = sum(delivered.map(function (o) { return o.blocks_ordered; }));
-        F.freight = F.blocksDelivered * COSTS.blockKg / 1000 * COSTS.freightPerTonne;
-        F.setup = F.start ? COSTS.farmSetup : 0;
         var years = F.daysSinceStart / 365.25;
         F.years = years;
-        F.running = COSTS.farmRunPerYear * years;
-        F.tissue = F.committedHead ? COSTS.tissuePerHeadYear * F.committedHead * years : 0;
-        F.total = F.blockSF + F.blockC + F.freight + F.setup + F.running + F.tissue;
+        var inv = (D.costs || []).filter(function (r) { return r.farm_name === farm && num(r.amount_aud); });
+        if (inv.length) {
+          // Invoiced costs (LEL_Farm_Costs): every invoice line for the farm.
+          F.costSource = "invoices";
+          F.costLines = inv;
+          var cats = ["Setup", "Running", "KleenGrow blocks", "Control blocks", "Freight", "Monitoring"];
+          var by = {};
+          inv.forEach(function (r) { var k = cats.indexOf(r.category) >= 0 ? r.category : "Other"; by[k] = (by[k] || 0) + r.amount_aud; });
+          var label = { "Setup": "Setup (OptiWeigh units, freight)", "Running": "Running (data charges)", "KleenGrow blocks": "KleenGrow blocks bought", "Control blocks": "Control blocks bought", "Freight": "Freight and pallets", "Monitoring": "Lab tests and monitoring", "Other": "Other" };
+          var note = {
+            "KleenGrow blocks": money(F.blockSF) + " of these fed to date",
+            "Control blocks": money(F.blockC) + " of these fed to date"
+          };
+          F.costRows = cats.concat(["Other"]).filter(function (k) { return by[k]; }).map(function (k) {
+            var n = inv.filter(function (r) { return (cats.indexOf(r.category) >= 0 ? r.category : "Other") === k; }).length;
+            return [label[k], by[k], note[k] || (n + (n === 1 ? " invoice line" : " invoice lines"))];
+          });
+          F.total = sum(inv.map(function (r) { return r.amount_aud; }));
+          F.blocksBought = (by["KleenGrow blocks"] || 0) + (by["Control blocks"] || 0);
+        } else {
+          // Fallback: budget costings (as used in the Spend Model).
+          F.costSource = "budget";
+          F.costLines = [];
+          var delivered = D.orders.filter(function (o) {
+            return farmOf(o.trial_site) === farm && !/opening stock|carried over/i.test(o.notes || "");
+          });
+          F.blocksDelivered = sum(delivered.map(function (o) { return o.blocks_ordered; }));
+          F.freight = F.blocksDelivered * COSTS.blockKg / 1000 * COSTS.freightPerTonne;
+          F.setup = F.start ? COSTS.farmSetup : 0;
+          F.running = COSTS.farmRunPerYear * years;
+          F.tissue = F.committedHead ? COSTS.tissuePerHeadYear * F.committedHead * years : 0;
+          F.total = F.blockSF + F.blockC + F.freight + F.setup + F.running + F.tissue;
+          F.blocksBought = F.blockSF + F.blockC;
+          F.costRows = [
+            ["KleenGrow blocks fed", F.blockSF, "Actual, from blocks placed"],
+            ["Control blocks fed", F.blockC, "Actual, from blocks placed"],
+            ["Freight", F.freight, "Estimate: " + fmt(F.blocksDelivered) + " blocks delivered at $" + COSTS.freightPerTonne + "/t"],
+            ["Farm setup", F.setup, "Estimate: budget costing, once"],
+            ["Running costs", F.running, "Estimate: $" + fmt(COSTS.farmRunPerYear) + "/yr for " + fmt(years, 2) + " yr"],
+            ["Tissue sampling", F.tissue, F.committedHead ? "Estimate: $" + COSTS.tissuePerHeadYear + "/head/yr, " + F.committedHead + " head" : "No committed head count"]
+          ];
+        }
         F.perT = F.co2eT > 0 ? F.total / F.co2eT : null;
-        F.blocksPerT = F.co2eT > 0 ? (F.blockSF + F.blockC) / F.co2eT : null;
-        F.costRows = [
-          ["KleenGrow blocks fed", F.blockSF, "Actual, from blocks placed"],
-          ["Control blocks fed", F.blockC, "Actual, from blocks placed"],
-          ["Freight", F.freight, fmt(F.blocksDelivered) + " blocks delivered at $" + COSTS.freightPerTonne + "/t"],
-          ["Farm setup", F.setup, "Budget costing, once"],
-          ["Running costs", F.running, "$" + fmt(COSTS.farmRunPerYear) + "/yr for " + fmt(years, 2) + " yr"],
-          ["Tissue sampling", F.tissue, F.committedHead ? "$" + COSTS.tissuePerHeadYear + "/head/yr, " + F.committedHead + " head" : "No committed head count"]
-        ];
+        F.blocksPerT = F.co2eT > 0 ? F.blocksBought / F.co2eT : null;
         return F;
       }
 
@@ -398,7 +426,7 @@
           : '<div class="fr-none">No intake recorded yet.</div>';
         // Cost
         var c = '<div class="fr-big">' + money(F.total) + '</div>' +
-          '<div class="fr-sub">Cost to the Project since ' + niceDate(F.start) + '</div>' +
+          '<div class="fr-sub">Cost to the Project since ' + niceDate(F.start) + (F.costSource === "invoices" ? ", from invoices (ex GST)" : ", estimated from budget costings") + '</div>' +
           '<div class="fr-sub">' + (num(F.perT) ? '<b>' + money(F.perT) + '</b> per t CO2e all in, ' + money(F.blocksPerT) + ' blocks only' : "Cost per t CO2e shows once abatement is modelled") + "</div>";
         return '<div class="fr-tiles">' +
           '<div class="fr-tile"><h3>Weight</h3>' + w + "</div>" +
@@ -473,7 +501,8 @@
           "<p><b>Weight.</b> OptiWeigh average daily gain from start to date (LEL_ADG_Comparison, whole-cohort window), KleenGrow mob against control mob over the same dates. Cohorts are pooled by animal-days, the same way the pipelines pool the whole-Project figure.</p>",
           "<p><b>Methane.</b> Modelled with the bromoform dose model (700 mg/kg block, Goloja et al. 2026, Charmley 2016 baseline). t CO2e abated = cumulative kg CH4 abated per head × KleenGrow head × 28, added up across cohorts. The abatement % is the share of baseline methane removed across every KleenGrow day (total abated ÷ total baseline). Measured AgScent visits (Bowood) are in the workbook, not in these figures.</p>",
           "<p><b>Lick block intake.</b> Daily average g/head/day from the lick block visits (LEL_Lick_Block_Usage_History). Days that read 0 mean no visit was logged, so they are left out. The target is " + TARGET_G + " g/head/day.</p>",
-          "<p><b>Cost.</b> Blocks fed are actual: the cost of every KleenGrow and control block placed (LEL_Economics_Data). Freight uses blocks delivered on Sea Forest orders (opening stock carried between cohorts is not counted twice) at $" + COSTS.freightPerTonne + "/t of " + COSTS.blockKg + " kg blocks. Setup ($" + fmt(COSTS.farmSetup) + " once), running costs ($" + fmt(COSTS.farmRunPerYear) + "/yr) and tissue sampling ($" + COSTS.tissuePerHeadYear + "/committed head/yr) are the Project's budget costings, as used in the Spend Model, because Xero does not split these by farm. Staff wages and governance are not included. Cost per t CO2e = total ÷ t CO2e abated.</p>",
+          "<p><b>Cost.</b> Where the farm has invoice lines in LEL_Farm_Costs, the cost is the sum of every invoice line for that farm, ex GST: OptiWeigh units and their freight, OptiWeigh data charges, KleenGrow and control blocks bought, block freight and pallets, and lab tests. Each farm gets two OptiWeigh units. Blocks bought includes stock not yet fed; the breakdown shows how much has been fed. Staff wages and governance are not included. Cost per t CO2e = total ÷ t CO2e abated; the blocks-only figure uses blocks bought.</p>",
+          "<p><b>If a farm has no invoice lines yet</b>, the page falls back to estimates: blocks fed are actual: the cost of every KleenGrow and control block placed (LEL_Economics_Data). Freight uses blocks delivered on Sea Forest orders (opening stock carried between cohorts is not counted twice) at $" + COSTS.freightPerTonne + "/t of " + COSTS.blockKg + " kg blocks. Setup ($" + fmt(COSTS.farmSetup) + " once), running costs ($" + fmt(COSTS.farmRunPerYear) + "/yr) and tissue sampling ($" + COSTS.tissuePerHeadYear + "/committed head/yr) are the Project's budget costings, as used in the Spend Model, because Xero does not split these by farm. Staff wages and governance are not included. Cost per t CO2e = total ÷ t CO2e abated.</p>",
           "<p><b>The Excel download</b> holds the farm's full history, every cohort, one row per day (weights are daily mob averages), with a Summary sheet matching this page and a Column guide sheet that explains every column. It is built in your browser from the same public layers, so it is always as current as the latest overnight run.</p>"
         ].join("");
       }
@@ -548,14 +577,14 @@
             ["Lick block intake, control", F.intakeC, "g/head/day", "As above"],
             ["Intake as % of target", num(F.intakeSF) ? 100 * F.intakeSF / TARGET_G : null, "%", "Target " + TARGET_G + " g/head/day"],
             ["Days at or above target", F.daysAtTarget, "days", "Out of " + F.intakeDays + " days with a KleenGrow intake figure"],
-            ["Total cost to the Project", F.total, "$", "Blocks, freight, setup, running and tissue sampling (see below)"],
+            ["Total cost to the Project", F.total, "$", F.costSource === "invoices" ? "Sum of invoice lines, ex GST (see Costs (invoices) sheet)" : "Estimate from budget costings (see below)"],
             ["Cost per t CO2e, all in", F.perT, "$/t", "Total cost divided by t CO2e abated"],
-            ["Cost per t CO2e, blocks only", F.blocksPerT, "$/t", "KleenGrow and control blocks fed, divided by t CO2e abated"],
+            ["Cost per t CO2e, blocks only", F.blocksPerT, "$/t", "KleenGrow and control blocks bought, divided by t CO2e abated"],
             [],
             ["Cost breakdown", "$", "", "Basis"]
           ];
           F.costRows.forEach(function (c) { S.push([c[0], c[1], "", c[2]]); });
-          S.push(["Total", F.total, "", "Excludes staff wages and governance"]);
+          S.push(["Total", F.total, "", "Ex GST. Excludes staff wages and governance"]);
           S.push([]);
           S.push(["By cohort", "Start", "End", "Days", "KleenGrow ADG g/day", "Control ADG g/day", "KleenGrow intake g", "Control intake g", "Abatement %", "t CO2e", "KleenGrow blocks $", "Control blocks $", "KleenGrow head", "Control head"]);
           F.cohorts.forEach(function (c) {
@@ -680,6 +709,20 @@
             ["Expected delivery", function (r) { return xDate(r.expected_delivery_date); }, "d", "Expected delivery date, where recorded."],
             ["Notes", function (r) { return r.notes; }, "s", "Invoice reference. Opening stock rows carry blocks from one cohort to the next and are not new deliveries."]
           ], D.orders.filter(sitesOf("trial_site"))), "Block orders");
+
+          if (F.costLines.length) {
+            XLSX.utils.book_append_sheet(wb, sheet("Costs (invoices)", [
+              ["Date", function (r) { return xDate(r.cost_date); }, "d", "Invoice date."],
+              ["Category", function (r) { return r.category; }, "s", "Setup, Running, KleenGrow blocks, Control blocks, Freight or Monitoring."],
+              ["Item", function (r) { return r.item; }, "s", "What was bought."],
+              ["Supplier", function (r) { return r.supplier; }, "s", "Who invoiced it."],
+              ["Invoice / order", function (r) { return r.reference; }, "s", "Invoice or sales order number."],
+              ["Quantity", function (r) { return r.quantity; }, "n0", "Units bought."],
+              ["Unit price ex GST ($)", function (r) { return r.unit_price_aud; }, "c", "Price per unit, ex GST, after any discount."],
+              ["Amount ex GST ($)", function (r) { return r.amount_aud; }, "c", "Line total, ex GST."],
+              ["Notes", function (r) { return r.notes; }, "s", "Anything to know about the line."]
+            ], F.costLines), "Costs (invoices)");
+          }
 
           XLSX.utils.book_append_sheet(wb, sheet("Costs (daily)", [
             ["Date", function (r) { return xDate(r.calculation_date); }, "d", "Day of the running totals."],
