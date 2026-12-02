@@ -1,0 +1,799 @@
+<!doctype html>
+<html lang="en-AU">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#041221" />
+    <title>Farm Reports | LEL internal</title>
+    <!--
+      Farm Reports (added 2026-12-02, per Jono). Supports the team's
+      end-of-year internal farm reports: whole-history key figures for each
+      farm (every cohort included) and a per-farm Excel workbook holding
+      that farm's full data history, so nobody has to copy numbers off the
+      other portal pages by hand.
+
+      Reads only the public layers the other Staff Portal pages already
+      read; no sign-in. The workbook is built in the browser with SheetJS
+      when the button is pressed, so it is always as current as the
+      overnight pipeline run.
+
+      Jono's decisions (2 Dec 2026): farm filter; all cohorts included;
+      target intake 150 g/head/day; cost includes setup and running costs
+      and cost per t CO2e; weights as daily mob averages.
+    -->
+    <style>
+      :root {
+        --tf-navy-900: #041221;
+        --tf-slate-100: #eef2f5;
+        --tf-slate-200: #dde4ea;
+        --tf-slate-300: #c3cfd8;
+        --tf-slate-600: #5f6f7c;
+        --tf-seafeed: #3aa989;
+        --tf-red: #c0392b;
+        --tf-warning: #c98a2e;
+        --farm: #1f3a52;
+        --surface-page: #ffffff;
+        --surface-card: #ffffff;
+        --text-heading: var(--tf-navy-900);
+        --text-body: #1c2a38;
+        --text-muted: var(--tf-slate-600);
+        --border-subtle: var(--tf-slate-200);
+        --border-default: var(--tf-slate-300);
+        --radius-lg: 12px;
+        --radius-md: 10px;
+        --radius-sm: 6px;
+        --font-display: Tahoma, Verdana, sans-serif;
+        --font-body: Verdana, Tahoma, sans-serif;
+      }
+      html, body { margin: 0; background: var(--surface-page); }
+      body { font-family: var(--font-body); color: var(--text-body); -webkit-font-smoothing: antialiased; }
+      * { box-sizing: border-box; }
+      .fr-page { max-width: 1320px; margin: 0 auto; padding: 0 32px 64px; }
+      @media (max-width: 720px) { .fr-page { padding: 0 16px 48px; } }
+
+      /* Farm filter */
+      .fr-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 24px; }
+      .fr-filter-label { font-family: var(--font-display); font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-muted); margin-right: 4px; }
+      .fr-pill { font-family: var(--font-display); font-size: 13px; font-weight: 700; color: var(--farm); background: #fff; border: 1px solid var(--border-default); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+      .fr-pill:hover { border-color: var(--farm); }
+      .fr-pill[aria-pressed="true"] { background: var(--farm); color: #fff; border-color: var(--farm); }
+
+      /* Farm section */
+      .fr-farm { border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 22px 24px 20px; margin: 0 0 28px; background: var(--surface-card); box-shadow: 0 1px 2px rgba(4,18,33,0.08); }
+      @media (max-width: 720px) { .fr-farm { padding: 18px 16px; } }
+      .fr-farm-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+      .fr-farm-head h2 { font-family: var(--font-display); font-size: 21px; color: var(--text-heading); margin: 0 0 4px; }
+      .fr-farm-meta { font-size: 12.5px; color: var(--text-muted); line-height: 1.5; }
+      .fr-dl { font-family: var(--font-display); font-size: 13px; font-weight: 700; color: #fff; background: var(--tf-seafeed); border: none; border-radius: var(--radius-sm); padding: 10px 16px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; white-space: nowrap; }
+      .fr-dl:hover { filter: brightness(0.94); }
+      .fr-dl[disabled] { opacity: 0.6; cursor: progress; }
+      .fr-dl svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
+      .fr-dl-status { font-size: 11.5px; color: var(--text-muted); margin-top: 6px; text-align: right; min-height: 1em; }
+
+      /* Key figure tiles */
+      .fr-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+      @media (max-width: 1100px) { .fr-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      @media (max-width: 560px) { .fr-tiles { grid-template-columns: 1fr; } }
+      .fr-tile { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px 16px 12px; }
+      .fr-tile h3 { font-family: var(--font-display); font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-muted); margin: 0 0 8px; }
+      .fr-big { font-family: var(--font-display); font-size: 26px; font-weight: 700; color: var(--text-heading); font-variant-numeric: tabular-nums; line-height: 1.15; }
+      .fr-big small { font-size: 13px; font-weight: 700; color: var(--text-muted); }
+      .fr-sub { font-size: 12px; color: var(--text-muted); line-height: 1.5; margin-top: 4px; }
+      .fr-sub b { color: var(--text-body); }
+      .fr-good { color: var(--tf-seafeed) !important; }
+      .fr-bad { color: var(--tf-red) !important; }
+      .fr-none { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+      .fr-bars { margin-top: 10px; display: grid; gap: 5px; }
+      .fr-bar { display: grid; grid-template-columns: 74px 1fr 64px; gap: 8px; align-items: center; font-size: 11.5px; color: var(--text-muted); }
+      .fr-bar-track { height: 8px; background: var(--tf-slate-100); border-radius: 4px; position: relative; overflow: visible; }
+      .fr-bar-fill { height: 100%; border-radius: 4px; background: var(--farm); }
+      .fr-bar-fill.kg { background: var(--tf-seafeed); }
+      .fr-bar-target { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text-heading); }
+      .fr-bar-val { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-body); font-weight: 700; }
+
+      .fr-h4 { font-family: var(--font-display); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); margin: 22px 0 8px; }
+      .fr-two { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 24px; }
+      @media (max-width: 1180px) { .fr-two { grid-template-columns: 1fr; } }
+      .lp-table td.tot, .lp-table tr.tot td { font-weight: 700; color: var(--text-heading); border-top: 1px solid var(--border-default); }
+      .fr-tag { display: inline-block; font-size: 10px; font-weight: 700; font-family: var(--font-display); color: var(--text-muted); border: 1px solid var(--border-default); border-radius: 999px; padding: 1px 6px; margin-left: 4px; vertical-align: 1px; }
+      .fr-loading { padding: 40px 0; text-align: center; color: var(--text-muted); font-size: 13px; }
+      .fr-error { border: 1px solid rgba(192,57,43,0.35); background: rgba(192,57,43,0.06); border-radius: var(--radius-md); padding: 12px 16px; font-size: 13px; margin-bottom: 20px; }
+    </style>
+    <link rel="stylesheet" href="portal-common.css" />
+    <script src="portal-common.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  </head>
+  <body>
+    <header class="lp-title">
+      <h1>Farm Reports</h1>
+      <p>Whole-history key figures for each farm, with every cohort included, and a full data download for writing farm reports. Data refreshes each morning.</p>
+    </header>
+
+    <main class="fr-page">
+      <div class="fr-filter" id="frFilter" role="group" aria-label="Choose a farm"></div>
+      <div id="frError"></div>
+      <div id="frFarms"><div class="fr-loading">Loading farm data…</div></div>
+
+      <details class="lp-fold lp-method">
+        <summary>How this is calculated <span class="lp-fold-hint">sources, cost rates and what each figure means</span></summary>
+        <div class="lp-fold-body" id="frMethod"></div>
+      </details>
+
+      <p class="lp-footer">LEL Staff Portal · Internal use only · Not for external distribution</p>
+    </main>
+
+    <script>
+    (function () {
+      "use strict";
+      var P = window.LELPortal;
+      var SVC = "https://services6.arcgis.com/RkRGg1mAki7yG3EG/arcgis/rest/services/";
+      var AGG = "All Farms (Trial Aggregate)";
+
+      // ------------------------------------------------------------
+      // Settings. Jono set the intake target at 150 g/head/day for this
+      // page (2 Dec 2026). The cost rates are the Project's budget
+      // costings, the same ones the LEL Spend Model uses
+      // (lel-fin-core.js COSTS), because Xero does not split setup and
+      // running costs by farm. Change them here if a farm's real figure
+      // is known.
+      // ------------------------------------------------------------
+      var TARGET_G = 150;
+      var COSTS = {
+        farmSetup: 20170,      // once per farm, at its first day (OptiWeigh unit, troughs, install)
+        farmRunPerYear: 3180,  // per farm per year, pro rata (OptiWeigh data, equipment O&M, consumables)
+        tissuePerHeadYear: 2.06, // per committed head per year, pro rata
+        freightPerTonne: 500,  // per tonne of blocks delivered (cattle, Supplement Costs!AC7)
+        blockKg: 17            // weight of one delivered block, per Sea Forest invoices
+      };
+      var CO2E_PER_KG_CH4 = 28; // AR5, as in the pipelines
+
+      // ------------------------------------------------------------
+      // Small helpers
+      // ------------------------------------------------------------
+      var esc = P.esc;
+      function num(v) { return typeof v === "number" && isFinite(v); }
+      function fmt(v, dp) { if (!num(v)) return "–"; return v.toLocaleString("en-AU", { minimumFractionDigits: dp || 0, maximumFractionDigits: dp || 0 }); }
+      function money(v, dp) { if (!num(v)) return "–"; return (v < 0 ? "-$" : "$") + fmt(Math.abs(v), dp || 0); }
+      function mean(a) { a = a.filter(num); return a.length ? a.reduce(function (s, x) { return s + x; }, 0) / a.length : null; }
+      function sum(a) { return a.filter(num).reduce(function (s, x) { return s + x; }, 0); }
+      var DAY = 86400000;
+      var HOBART = "Australia/Hobart";
+      var ymdFmt = new Intl.DateTimeFormat("en-CA", { timeZone: HOBART, year: "numeric", month: "2-digit", day: "2-digit" });
+      var tsFmt = new Intl.DateTimeFormat("en-CA", { timeZone: HOBART, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+      function ymd(ms) { return num(ms) ? ymdFmt.format(new Date(ms)) : ""; }
+      function niceDate(ms) { return num(ms) ? new Date(ms).toLocaleDateString("en-AU", { timeZone: HOBART, day: "numeric", month: "short", year: "numeric" }) : "–"; }
+      // Excel cell dates: a local Date holding the Hobart calendar day (or day and time),
+      // so the workbook shows the same day whatever the viewer's time zone.
+      function xDate(ms) { if (!num(ms)) return null; var p = ymd(ms).split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+      function xTime(ms) {
+        if (!num(ms)) return null;
+        var parts = {}; tsFmt.formatToParts(new Date(ms)).forEach(function (x) { parts[x.type] = x.value; });
+        return new Date(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute);
+      }
+      function trt(t) { return t === "seafeed" ? "KleenGrow" : t === "control" ? "Control" : (t || ""); }
+      function farmOf(site) { return P.parse(site).farm; }
+      function cohortOf(site) { return P.parse(site).cohort; }
+
+      // Paged query: every row matching `where`, following resultOffset.
+      function query(layer, params) {
+        var page = params.pageSize || 1000, out = [];
+        function next(offset) {
+          var qs = new URLSearchParams({
+            where: params.where || "1=1",
+            outFields: params.outFields || "*",
+            orderByFields: params.orderBy || "",
+            resultOffset: String(offset),
+            resultRecordCount: String(page),
+            f: "json"
+          });
+          return fetch(SVC + layer + "/FeatureServer/0/query?" + qs).then(function (r) { return r.json(); }).then(function (d) {
+            if (d.error) throw new Error(layer + ": " + (d.error.message || "query failed"));
+            (d.features || []).forEach(function (f) { out.push(f.attributes); });
+            if ((d.features || []).length && (d.exceededTransferLimit || d.features.length === page)) return next(offset + d.features.length);
+            return out;
+          });
+        }
+        return next(0);
+      }
+      function sq(s) { return "'" + String(s).replace(/'/g, "''") + "'"; }
+
+      // ------------------------------------------------------------
+      // Data for the key figures (small layers, loaded once)
+      // ------------------------------------------------------------
+      var D = {};
+      function loadSummary() {
+        var notAgg = function (f) { return f + "<>" + sq(AGG); };
+        return Promise.all([
+          query("LEL_Farm_Directory_view", {}),
+          query("LEL_Economics_Data", { where: notAgg("farm_name"), orderBy: "calculation_date ASC" }),
+          query("LEL_Emissions_Data_view", { where: notAgg("farm_name"), orderBy: "record_date ASC" }),
+          query("LEL_Lick_Block_Usage_History", { orderBy: "snapshot_date ASC" }),
+          query("LEL_ADG_Comparison", { where: notAgg("farm_name") + " AND window_days=9999", orderBy: "comparison_date ASC" }),
+          query("LEL_LickBlock_Placements", { orderBy: "placement_time ASC" }),
+          query("LEL_Lick_Block_Orders_view", { orderBy: "order_date ASC" })
+        ]).then(function (r) {
+          D.dir = r[0]; D.econ = r[1]; D.emis = r[2]; D.usage = r[3]; D.adg = r[4]; D.place = r[5]; D.orders = r[6];
+        });
+      }
+
+      // Every site name (farm + cohort) seen in any layer.
+      function allSites() {
+        var s = {};
+        D.econ.forEach(function (r) { s[r.farm_name] = 1; });
+        D.emis.forEach(function (r) { s[r.farm_name] = 1; });
+        D.usage.forEach(function (r) { s[r.trial_site] = 1; });
+        D.place.forEach(function (r) { s[r.trial_site] = 1; });
+        D.dir.forEach(function (r) { s[r.trial_site] = 1; });
+        delete s[AGG]; delete s[""]; delete s.null; delete s.undefined;
+        return Object.keys(s);
+      }
+
+      function lastBy(rows, dateField) {
+        var best = null;
+        rows.forEach(function (r) { if (!best || r[dateField] > best[dateField]) best = r; });
+        return best;
+      }
+
+      // ------------------------------------------------------------
+      // Per cohort and per farm figures
+      // ------------------------------------------------------------
+      function abateOf(rows) {
+        if (!rows.length) return null;
+        var b = sum(rows.map(function (r) { return r.baseline_ch4_g_per_hd_day; }));
+        return b > 0 ? 100 * sum(rows.map(function (r) { return r.methane_abated_g_per_hd_day; })) / b : null;
+      }
+
+      function cohortFigures(site, sites) {
+        var c = { site: site, cohort: cohortOf(site), closed: P.isClosed(site, sites) };
+        var econ = D.econ.filter(function (r) { return r.farm_name === site; });
+        var emis = D.emis.filter(function (r) { return r.farm_name === site; });
+        var usage = D.usage.filter(function (r) { return r.trial_site === site; });
+        var place = D.place.filter(function (r) { return r.trial_site === site; });
+        var adg = D.adg.filter(function (r) { return r.farm_name === site; });
+
+        var dates = [].concat(
+          place.map(function (r) { return r.placement_time; }),
+          usage.map(function (r) { return r.snapshot_date; }),
+          econ.map(function (r) { return r.calculation_date; })
+        ).filter(num);
+        c.start = dates.length ? Math.min.apply(null, dates) : null;
+        c.end = dates.length ? Math.max.apply(null, dates) : null;
+        c.days = c.start ? Math.max(1, Math.round((c.end - c.start) / DAY) + 1) : 0;
+
+        c.econSF = lastBy(econ.filter(function (r) { return r.treatment === "seafeed"; }), "calculation_date");
+        c.econC = lastBy(econ.filter(function (r) { return r.treatment === "control"; }), "calculation_date");
+        c.blockCostSF = c.econSF && num(c.econSF.cumulative_cost_aud) ? c.econSF.cumulative_cost_aud : 0;
+        c.blockCostC = c.econC && num(c.econC.cumulative_cost_aud) ? c.econC.cumulative_cost_aud : 0;
+        c.kgHead = c.econSF ? c.econSF.representative_head_count : null;
+        c.ctrlHead = c.econC ? c.econC.representative_head_count : null;
+        c.co2eT = c.econSF && num(c.econSF.cumulative_ch4_abated_kg_per_head) && num(c.econSF.representative_head_count)
+          ? c.econSF.cumulative_ch4_abated_kg_per_head * c.econSF.representative_head_count * CO2E_PER_KG_CH4 / 1000 : 0;
+
+        // Modelled abatement: share of baseline methane removed over every
+        // KleenGrow day that has both figures (sum abated / sum baseline),
+        // so long, low-intake stretches count for what they are.
+        c.abateRows = emis.filter(function (r) { return r.treatment === "seafeed" && num(r.methane_abated_g_per_hd_day) && num(r.baseline_ch4_g_per_hd_day) && r.baseline_ch4_g_per_hd_day > 0; });
+        c.abate = abateOf(c.abateRows);
+
+        // Intake: daily figures, a 0 means no logged visit (see Lick Blocks page), so leave it out.
+        function intake(t) { return usage.filter(function (r) { return r.treatment === t && num(r.avg_consumption_g_per_hd_day) && r.avg_consumption_g_per_hd_day > 0; }).map(function (r) { return r.avg_consumption_g_per_hd_day; }); }
+        c.intakeSF = intake("seafeed");
+        c.intakeC = intake("control");
+
+        // Whole-cohort growth (OptiWeigh, start to date), the last eligible row.
+        c.adg = lastBy(adg.filter(function (r) { return r.eligible === "Y" && num(r.seafeed_adg) && num(r.control_adg); }), "comparison_date");
+        c.adgNote = c.adg ? "" : ((lastBy(adg, "comparison_date") || {}).note || "No OptiWeigh growth figures yet.");
+
+        c.kgPlaced = sum(place.map(function (r) { return (r.quantity_blocks || 0) * (r.unit_weight_kg || 0); }));
+        return c;
+      }
+
+      function farmFigures(farm, sites) {
+        var cohortSites = sites.filter(function (s) { return farmOf(s) === farm; })
+          .sort(function (a, b) { return cohortOf(a) - cohortOf(b); });
+        var cs = cohortSites.map(function (s) { return cohortFigures(s, sites); })
+          .filter(function (c) { return c.start; });
+        var F = { farm: farm, cohorts: cs };
+        var dir = D.dir.filter(function (r) { return r.trial_site === farm; })[0] || {};
+        F.region = dir.public_region || "";
+        F.species = dir.species || "";
+        F.committedHead = dir.committed_head_count || null;
+        var starts = cs.map(function (c) { return c.start; }).filter(num);
+        var ends = cs.map(function (c) { return c.end; }).filter(num);
+        F.start = starts.length ? Math.min.apply(null, starts) : null;
+        F.end = ends.length ? Math.max.apply(null, ends) : null;
+        F.daysSinceStart = F.start ? Math.max(1, Math.round((Date.now() - F.start) / DAY)) : 0;
+
+        // Growth: pooled by animal-days across cohorts, the same way the
+        // pipelines pool the whole-Project figure.
+        var wSF = 0, wC = 0, aSF = 0, aC = 0;
+        cs.forEach(function (c) {
+          if (!c.adg) return;
+          var ws = (c.adg.seafeed_animals || 0) * (c.adg.seafeed_days || 0);
+          var wc = (c.adg.control_animals || 0) * (c.adg.control_days || 0);
+          aSF += c.adg.seafeed_adg * ws; wSF += ws;
+          aC += c.adg.control_adg * wc; wC += wc;
+        });
+        F.adgSF = wSF ? aSF / wSF : null;
+        F.adgC = wC ? aC / wC : null;
+        F.adgDiff = num(F.adgSF) && num(F.adgC) ? F.adgSF - F.adgC : null;
+        F.adgDiffPct = num(F.adgDiff) && F.adgC ? 100 * F.adgDiff / F.adgC : null;
+        F.adgNote = cs.length ? cs[cs.length - 1].adgNote : "";
+
+        // Methane
+        F.co2eT = sum(cs.map(function (c) { return c.co2eT; }));
+        F.abate = abateOf([].concat.apply([], cs.map(function (c) { return c.abateRows; })));
+
+        // Intake against the 150 g target, every day of every cohort.
+        var allSF = [].concat.apply([], cs.map(function (c) { return c.intakeSF; }));
+        var allC = [].concat.apply([], cs.map(function (c) { return c.intakeC; }));
+        F.intakeSF = mean(allSF);
+        F.intakeC = mean(allC);
+        F.intakeDays = allSF.length;
+        F.daysAtTarget = allSF.filter(function (v) { return v >= TARGET_G; }).length;
+        F.peakSF = allSF.length ? Math.max.apply(null, allSF) : null;
+
+        // Cost since the farm began
+        F.blockSF = sum(cs.map(function (c) { return c.blockCostSF; }));
+        F.blockC = sum(cs.map(function (c) { return c.blockCostC; }));
+        var delivered = D.orders.filter(function (o) {
+          return farmOf(o.trial_site) === farm && !/opening stock|carried over/i.test(o.notes || "");
+        });
+        F.blocksDelivered = sum(delivered.map(function (o) { return o.blocks_ordered; }));
+        F.freight = F.blocksDelivered * COSTS.blockKg / 1000 * COSTS.freightPerTonne;
+        F.setup = F.start ? COSTS.farmSetup : 0;
+        var years = F.daysSinceStart / 365.25;
+        F.years = years;
+        F.running = COSTS.farmRunPerYear * years;
+        F.tissue = F.committedHead ? COSTS.tissuePerHeadYear * F.committedHead * years : 0;
+        F.total = F.blockSF + F.blockC + F.freight + F.setup + F.running + F.tissue;
+        F.perT = F.co2eT > 0 ? F.total / F.co2eT : null;
+        F.blocksPerT = F.co2eT > 0 ? (F.blockSF + F.blockC) / F.co2eT : null;
+        F.costRows = [
+          ["KleenGrow blocks fed", F.blockSF, "Actual, from blocks placed"],
+          ["Control blocks fed", F.blockC, "Actual, from blocks placed"],
+          ["Freight", F.freight, fmt(F.blocksDelivered) + " blocks delivered at $" + COSTS.freightPerTonne + "/t"],
+          ["Farm setup", F.setup, "Budget costing, once"],
+          ["Running costs", F.running, "$" + fmt(COSTS.farmRunPerYear) + "/yr for " + fmt(years, 2) + " yr"],
+          ["Tissue sampling", F.tissue, F.committedHead ? "$" + COSTS.tissuePerHeadYear + "/head/yr, " + F.committedHead + " head" : "No committed head count"]
+        ];
+        return F;
+      }
+
+      // ------------------------------------------------------------
+      // Rendering
+      // ------------------------------------------------------------
+      var dlIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16"/></svg>';
+
+      function bar(label, value, max, cls, target) {
+        var pct = num(value) && max ? Math.min(100, 100 * value / max) : 0;
+        var tgt = target && max ? '<span class="fr-bar-target" style="left:' + Math.min(100, 100 * target / max) + '%" title="Target ' + target + ' g"></span>' : "";
+        return '<div class="fr-bar"><span>' + label + '</span><span class="fr-bar-track"><span class="fr-bar-fill ' + (cls || "") + '" style="width:' + pct + '%;display:block"></span>' + tgt + '</span><span class="fr-bar-val">' + (num(value) ? fmt(value) + " g" : "–") + "</span></div>";
+      }
+
+      function tiles(F) {
+        // Weight
+        var w;
+        if (num(F.adgDiff)) {
+          var cls = F.adgDiff >= 0 ? "fr-good" : "fr-bad";
+          var max = Math.max(F.adgSF, F.adgC) * 1.1;
+          w = '<div class="fr-big ' + cls + '">' + (F.adgDiff >= 0 ? "+" : "") + fmt(F.adgDiff) + ' <small>g/day</small></div>' +
+            '<div class="fr-sub">KleenGrow vs control average daily gain, ' + (F.adgDiffPct >= 0 ? "+" : "") + fmt(F.adgDiffPct, 1) + '%</div>' +
+            '<div class="fr-bars">' + bar("KleenGrow", F.adgSF, max, "kg") + bar("Control", F.adgC, max) + "</div>";
+        } else {
+          w = '<div class="fr-none">' + esc(F.adgNote || "No OptiWeigh growth figures yet.") + "</div>";
+        }
+        // Methane
+        var m = F.co2eT > 0
+          ? '<div class="fr-big">' + fmt(F.co2eT, 1) + ' <small>t CO2e abated</small></div>' +
+            '<div class="fr-sub">KleenGrow mobs\' methane cut by <b>' + fmt(F.abate, 1) + '%</b> on average (modelled)</div>'
+          : '<div class="fr-none">No modelled abatement yet. It needs OptiWeigh liveweights to work out dry matter intake.</div>';
+        // Intake
+        var maxI = Math.max(TARGET_G, F.intakeSF || 0, F.intakeC || 0) * 1.1;
+        var i = num(F.intakeSF)
+          ? '<div class="fr-big ' + (F.intakeSF >= TARGET_G ? "fr-good" : "") + '">' + fmt(F.intakeSF) + ' <small>g/head/day</small></div>' +
+            '<div class="fr-sub">KleenGrow average, <b>' + fmt(100 * F.intakeSF / TARGET_G) + '%</b> of the ' + TARGET_G + ' g target. ' + fmt(F.daysAtTarget) + ' of ' + fmt(F.intakeDays) + ' days at target.</div>' +
+            '<div class="fr-bars">' + bar("KleenGrow", F.intakeSF, maxI, "kg", TARGET_G) + bar("Control", F.intakeC, maxI, "", TARGET_G) + "</div>"
+          : '<div class="fr-none">No intake recorded yet.</div>';
+        // Cost
+        var c = '<div class="fr-big">' + money(F.total) + '</div>' +
+          '<div class="fr-sub">Cost to the Project since ' + niceDate(F.start) + '</div>' +
+          '<div class="fr-sub">' + (num(F.perT) ? '<b>' + money(F.perT) + '</b> per t CO2e all in, ' + money(F.blocksPerT) + ' blocks only' : "Cost per t CO2e shows once abatement is modelled") + "</div>";
+        return '<div class="fr-tiles">' +
+          '<div class="fr-tile"><h3>Weight</h3>' + w + "</div>" +
+          '<div class="fr-tile"><h3>Methane</h3>' + m + "</div>" +
+          '<div class="fr-tile"><h3>Lick block intake</h3>' + i + "</div>" +
+          '<div class="fr-tile"><h3>Cost</h3>' + c + "</div></div>";
+      }
+
+      function cohortTable(F, sites) {
+        var rows = F.cohorts.map(function (c) {
+          var diff = c.adg ? c.adg.seafeed_adg - c.adg.control_adg : null;
+          return "<tr><td>Cohort " + c.cohort + (c.closed ? '<span class="fr-tag">closed</span>' : '<span class="fr-tag">current</span>') + "</td>" +
+            "<td>" + niceDate(c.start) + " to " + niceDate(c.end) + "</td>" +
+            '<td class="num">' + fmt(c.days) + "</td>" +
+            '<td class="num">' + (c.adg ? fmt(c.adg.seafeed_adg) + " / " + fmt(c.adg.control_adg) : "–") + "</td>" +
+            '<td class="num ' + (num(diff) ? (diff >= 0 ? "good" : "bad") : "") + '">' + (num(diff) ? (diff >= 0 ? "+" : "") + fmt(diff) : "–") + "</td>" +
+            '<td class="num">' + fmt(mean(c.intakeSF)) + " / " + fmt(mean(c.intakeC)) + "</td>" +
+            '<td class="num">' + (c.co2eT > 0 ? fmt(c.abate, 1) : "–") + "</td>" +
+            '<td class="num">' + (c.co2eT > 0 ? fmt(c.co2eT, 1) : "–") + "</td>" +
+            '<td class="num">' + money(c.blockCostSF + c.blockCostC) + "</td></tr>";
+        }).join("");
+        return '<div class="lp-table-wrap"><table class="lp-table"><thead><tr>' +
+          "<th>Cohort</th><th>Dates</th><th class=num>Days</th><th class=num>ADG g/day<br>KG / control</th><th class=num>ADG gap</th>" +
+          "<th class=num>Intake g<br>KG / control</th><th class=num>Abatement %</th><th class=num>t CO2e</th><th class=num>Blocks fed</th>" +
+          "</tr></thead><tbody>" + rows + "</tbody></table></div>";
+      }
+
+      function costTable(F) {
+        return '<div class="lp-table-wrap"><table class="lp-table"><tbody>' +
+          F.costRows.map(function (r) { return "<tr><td>" + r[0] + '<div class="muted" style="font-size:11px">' + esc(r[2]) + '</div></td><td class="num">' + money(r[1]) + "</td></tr>"; }).join("") +
+          '<tr class="tot"><td>Total since the farm began</td><td class="num">' + money(F.total) + "</td></tr></tbody></table></div>";
+      }
+
+      var FARMS = [], SITES = [], FIG = {};
+      var selected = "all";
+
+      function render() {
+        var list = selected === "all" ? FARMS : FARMS.filter(function (f) { return f === selected; });
+        document.getElementById("frFarms").innerHTML = list.map(function (farm) {
+          var F = FIG[farm];
+          var meta = [
+            F.region, F.species,
+            F.committedHead ? fmt(F.committedHead) + " head committed" : "",
+            "Started " + niceDate(F.start),
+            F.cohorts.length + (F.cohorts.length === 1 ? " cohort" : " cohorts"),
+            "Data to " + niceDate(F.end)
+          ].filter(Boolean).join(" · ");
+          return '<section class="fr-farm" data-farm="' + esc(farm) + '">' +
+            '<div class="fr-farm-head"><div><h2>' + esc(farm) + '</h2><div class="fr-farm-meta">' + esc(meta) + "</div></div>" +
+            '<div><button class="fr-dl" type="button" data-dl="' + esc(farm) + '">' + dlIcon + "Download Excel</button>" +
+            '<div class="fr-dl-status" data-status="' + esc(farm) + '"></div></div></div>' +
+            tiles(F) +
+            '<div class="fr-two"><div><div class="fr-h4">By cohort</div>' + cohortTable(F, SITES) + "</div>" +
+            '<div><div class="fr-h4">Cost breakdown</div>' + costTable(F) + "</div></div>" +
+            "</section>";
+        }).join("");
+        Array.prototype.forEach.call(document.querySelectorAll("#frFilter .fr-pill"), function (b) {
+          b.setAttribute("aria-pressed", b.getAttribute("data-farm") === selected ? "true" : "false");
+        });
+      }
+
+      function renderFilter() {
+        var pills = [["all", "All farms"]].concat(FARMS.map(function (f) { return [f, f]; }));
+        document.getElementById("frFilter").innerHTML = '<span class="fr-filter-label">Farm</span>' + pills.map(function (p) {
+          return '<button class="fr-pill" type="button" data-farm="' + esc(p[0]) + '" aria-pressed="false">' + esc(p[1]) + "</button>";
+        }).join("");
+      }
+
+      function renderMethod() {
+        document.getElementById("frMethod").innerHTML = [
+          "<p><b>Every cohort counts.</b> Each farm's figures cover its whole history: every cohort from the farm's first day to the latest overnight data, not just the current cohort. The table under each farm shows each cohort on its own.</p>",
+          "<p><b>Weight.</b> OptiWeigh average daily gain from start to date (LEL_ADG_Comparison, whole-cohort window), KleenGrow mob against control mob over the same dates. Cohorts are pooled by animal-days, the same way the pipelines pool the whole-Project figure.</p>",
+          "<p><b>Methane.</b> Modelled with the bromoform dose model (700 mg/kg block, Goloja et al. 2026, Charmley 2016 baseline). t CO2e abated = cumulative kg CH4 abated per head × KleenGrow head × 28, added up across cohorts. The abatement % is the share of baseline methane removed across every KleenGrow day (total abated ÷ total baseline). Measured AgScent visits (Bowood) are in the workbook, not in these figures.</p>",
+          "<p><b>Lick block intake.</b> Daily average g/head/day from the lick block visits (LEL_Lick_Block_Usage_History). Days that read 0 mean no visit was logged, so they are left out. The target is " + TARGET_G + " g/head/day.</p>",
+          "<p><b>Cost.</b> Blocks fed are actual: the cost of every KleenGrow and control block placed (LEL_Economics_Data). Freight uses blocks delivered on Sea Forest orders (opening stock carried between cohorts is not counted twice) at $" + COSTS.freightPerTonne + "/t of " + COSTS.blockKg + " kg blocks. Setup ($" + fmt(COSTS.farmSetup) + " once), running costs ($" + fmt(COSTS.farmRunPerYear) + "/yr) and tissue sampling ($" + COSTS.tissuePerHeadYear + "/committed head/yr) are the Project's budget costings, as used in the Spend Model, because Xero does not split these by farm. Staff wages and governance are not included. Cost per t CO2e = total ÷ t CO2e abated.</p>",
+          "<p><b>The Excel download</b> holds the farm's full history, every cohort, one row per day (weights are daily mob averages), with a Summary sheet matching this page and a Column guide sheet that explains every column. It is built in your browser from the same public layers, so it is always as current as the latest overnight run.</p>"
+        ].join("");
+      }
+
+      // ------------------------------------------------------------
+      // Excel workbook
+      // ------------------------------------------------------------
+      var GUIDE = [];
+      // Builds a sheet from a column spec: [header, getter, type, description]
+      // type: "d" date, "t" date and time, "n0"/"n1"/"n2" number, "s" text.
+      function sheet(name, cols, rows) {
+        var aoa = [cols.map(function (c) { return c[0]; })];
+        rows.forEach(function (r) { aoa.push(cols.map(function (c) { var v = c[1](r); return v === undefined ? null : v; })); });
+        var ws = XLSX.utils.aoa_to_sheet(aoa, { cellDates: true });
+        var fmts = { d: "dd/mm/yyyy", t: "dd/mm/yyyy hh:mm", n0: "#,##0", n1: "#,##0.0", n2: "#,##0.00", n3: "0.000", n4: "0.0000", c: "$#,##0.00" };
+        for (var R = 1; R < aoa.length; R++) {
+          for (var C = 0; C < cols.length; C++) {
+            var cell = ws[XLSX.utils.encode_cell({ r: R, c: C })];
+            if (cell && fmts[cols[C][2]]) cell.z = fmts[cols[C][2]];
+          }
+        }
+        ws["!cols"] = cols.map(function (c) {
+          var w = String(c[0]).length;
+          if (c[2] === "d") w = Math.max(w, 11); else if (c[2] === "t") w = Math.max(w, 16);
+          for (var R = 1; R < Math.min(aoa.length, 200); R++) { var v = aoa[R][cols.indexOf(c)]; if (typeof v === "string") w = Math.max(w, Math.min(60, v.length)); }
+          return { wch: Math.min(60, w + 2) };
+        });
+        if (aoa.length > 1) ws["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: aoa.length - 1, c: cols.length - 1 } }) };
+        cols.forEach(function (c) { if (c[3]) GUIDE.push([name, c[0], c[3]]); });
+        return ws;
+      }
+      function cohortCol(field) { return ["Cohort", function (r) { return cohortOf(r[field]); }, "n0", "Cohort number. Cohort 1 is the farm's first group of cattle; a later cohort starts when the mobs change."]; }
+
+      function buildWorkbook(farm) {
+        var F = FIG[farm];
+        var sitesOf = function (field) { return function (r) { return farmOf(r[field]) === farm; }; };
+        var region = F.region;
+        return Promise.all([
+          query("OptiWeigh_Cattle_Weights", { where: "farm_name LIKE " + sq(farm + "%"), orderBy: "snapshot_date ASC",
+            outFields: "farm_name,treatment_group,optiweigh_id,snapshot_date,avg_weight_all,rolling_weight_14d,adg,rolling_adg,rolling_adg_ci_lower,rolling_adg_ci_upper,daily_reading_count,adg_all_cumulative,ow_adg_14d,ow_adg_14d_animals,ow_adg_30d,ow_adg_30d_animals,ow_adg_90d,ow_adg_90d_animals,ow_adg_180d,ow_adg_180d_animals" }),
+          query("LEL_ADG_Comparison", { where: "farm_name LIKE " + sq(farm + "%"), orderBy: "comparison_date ASC, window_days ASC" }),
+          query("LEL_Methane_Visits", { where: "farm=" + sq(farm) + " AND is_valid_visit='Y'", orderBy: "visit_start ASC", pageSize: 2000,
+            outFields: "farm,treatment,unit_serial,eid,visit_start,duration_s,weight_kg,ch4_avg_ppm,co2_avg_ppm,ch4_baseline_ppm,co2_baseline_ppm,ch4_est_avg,ch4_est_max,ch4_peak_count,ch4_peak_avg,temp_c,humidity_pct" }),
+          query("LEL_Pasture_Quality_Public", { where: "farm_name LIKE " + sq(farm + "%"), orderBy: "sample_date ASC" }),
+          query("LEL_Lickblock_Sampling_Public", { where: "farm_name LIKE " + sq(farm + "%"), orderBy: "sampling_date ASC" }),
+          region ? query("LEL_Weather_Data", { where: "region=" + sq(region), orderBy: "obs_date ASC" }) : Promise.resolve([])
+        ]).then(function (r) {
+          var ow = r[0].filter(sitesOf("farm_name")), adgAll = r[1].filter(sitesOf("farm_name")), visits = r[2];
+          var pasture = r[3].filter(sitesOf("farm_name")), lab = r[4].filter(sitesOf("farm_name"));
+          var weather = r[5].filter(function (w) { return !F.start || w.obs_date >= F.start - DAY; });
+          GUIDE = [];
+          var wb = XLSX.utils.book_new();
+          wb.Props = { Title: farm + " full data history", Author: "LEL Staff Portal", CreatedDate: new Date() };
+
+          // Summary
+          var S = [
+            [farm + ": full data history"],
+            ["Low Emissions Livestock Project, internal use only. Not for external distribution."],
+            ["Downloaded", xTime(Date.now())],
+            ["Farm started", xDate(F.start)],
+            ["Data up to", xDate(F.end)],
+            ["Region", F.region],
+            ["Committed head", F.committedHead],
+            [],
+            ["Key figures, all cohorts", "Value", "Unit", "How it is worked out"],
+            ["Average daily gain, KleenGrow", F.adgSF, "g/day", "OptiWeigh start-to-date ADG, cohorts pooled by animal-days"],
+            ["Average daily gain, control", F.adgC, "g/day", "As above"],
+            ["Difference (KleenGrow minus control)", F.adgDiff, "g/day", num(F.adgDiffPct) ? fmt(F.adgDiffPct, 1) + "% of control" : F.adgNote],
+            ["Methane abated", F.co2eT, "t CO2e", "Cumulative kg CH4 abated per head x KleenGrow head x 28, all cohorts"],
+            ["Average modelled abatement", F.abate, "%", "Total CH4 abated / total baseline CH4 over KleenGrow days (bromoform dose model)"],
+            ["Lick block intake, KleenGrow", F.intakeSF, "g/head/day", "Mean of daily figures, days with no logged visit left out"],
+            ["Lick block intake, control", F.intakeC, "g/head/day", "As above"],
+            ["Intake as % of target", num(F.intakeSF) ? 100 * F.intakeSF / TARGET_G : null, "%", "Target " + TARGET_G + " g/head/day"],
+            ["Days at or above target", F.daysAtTarget, "days", "Out of " + F.intakeDays + " days with a KleenGrow intake figure"],
+            ["Total cost to the Project", F.total, "$", "Blocks, freight, setup, running and tissue sampling (see below)"],
+            ["Cost per t CO2e, all in", F.perT, "$/t", "Total cost divided by t CO2e abated"],
+            ["Cost per t CO2e, blocks only", F.blocksPerT, "$/t", "KleenGrow and control blocks fed, divided by t CO2e abated"],
+            [],
+            ["Cost breakdown", "$", "", "Basis"]
+          ];
+          F.costRows.forEach(function (c) { S.push([c[0], c[1], "", c[2]]); });
+          S.push(["Total", F.total, "", "Excludes staff wages and governance"]);
+          S.push([]);
+          S.push(["By cohort", "Start", "End", "Days", "KleenGrow ADG g/day", "Control ADG g/day", "KleenGrow intake g", "Control intake g", "Abatement %", "t CO2e", "KleenGrow blocks $", "Control blocks $", "KleenGrow head", "Control head"]);
+          F.cohorts.forEach(function (c) {
+            S.push(["Cohort " + c.cohort + (c.closed ? " (closed)" : " (current)"), xDate(c.start), xDate(c.end), c.days,
+              c.adg ? c.adg.seafeed_adg : null, c.adg ? c.adg.control_adg : null, mean(c.intakeSF), mean(c.intakeC), c.abate, c.co2eT,
+              c.blockCostSF, c.blockCostC, c.kgHead, c.ctrlHead]);
+          });
+          var ws = XLSX.utils.aoa_to_sheet(S, { cellDates: true });
+          Object.keys(ws).forEach(function (k) {
+            if (k[0] === "!") return;
+            var cell = ws[k];
+            if (cell.v instanceof Date) cell.z = k === "B3" ? "dd/mm/yyyy hh:mm" : "dd/mm/yyyy";
+            else if (cell.t === "n") cell.z = Number.isInteger(cell.v) ? "#,##0" : "#,##0.0";
+          });
+          ws["!cols"] = [{ wch: 38 }, { wch: 14 }, { wch: 12 }, { wch: 62 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 11 }, { wch: 9 }, { wch: 12 }, { wch: 12 }, { wch: 10 }, { wch: 10 }];
+          XLSX.utils.book_append_sheet(wb, ws, "Summary");
+
+          // Weights, daily mob averages
+          XLSX.utils.book_append_sheet(wb, sheet("Weights (daily)", [
+            ["Date", function (r) { return xDate(r.snapshot_date); }, "d", "OptiWeigh snapshot day."],
+            cohortCol("farm_name"),
+            ["Treatment", function (r) { return trt(r.treatment_group); }, "s", "KleenGrow (treated) or Control mob."],
+            ["OptiWeigh unit", function (r) { return r.optiweigh_id; }, "s", "OptiWeigh unit ID the mob walks over."],
+            ["Avg weight 14-day (kg)", function (r) { return r.rolling_weight_14d; }, "n1", "Mob average liveweight, 14-day rolling."],
+            ["Avg weight all readings (kg)", function (r) { return r.avg_weight_all; }, "n1", "Mob average of that day's readings, where recorded."],
+            ["ADG that day (g/day)", function (r) { return r.adg; }, "n0", "Mob average daily gain reported for that day."],
+            ["ADG rolling (g/day)", function (r) { return r.rolling_adg; }, "n0", "Rolling mob ADG (smoothed by OptiWeigh)."],
+            ["ADG rolling 95% low", function (r) { return r.rolling_adg_ci_lower; }, "n0", "Lower 95% confidence bound of rolling ADG."],
+            ["ADG rolling 95% high", function (r) { return r.rolling_adg_ci_upper; }, "n0", "Upper 95% confidence bound of rolling ADG."],
+            ["Readings that day", function (r) { return r.daily_reading_count; }, "n0", "Number of weigh readings that day."],
+            ["ADG since start (g/day)", function (r) { return r.adg_all_cumulative; }, "n0", "Mob ADG from the cohort's first day to this day."],
+            ["ADG 14d", function (r) { return r.ow_adg_14d; }, "n0", "OptiWeigh 14-day ADG (g/day)."],
+            ["Animals 14d", function (r) { return r.ow_adg_14d_animals; }, "n0", "Animals in the 14-day ADG."],
+            ["ADG 30d", function (r) { return r.ow_adg_30d; }, "n0", "OptiWeigh 30-day ADG (g/day)."],
+            ["Animals 30d", function (r) { return r.ow_adg_30d_animals; }, "n0", "Animals in the 30-day ADG."],
+            ["ADG 90d", function (r) { return r.ow_adg_90d; }, "n0", "OptiWeigh 90-day ADG (g/day), the portal's headline window."],
+            ["Animals 90d", function (r) { return r.ow_adg_90d_animals; }, "n0", "Animals in the 90-day ADG."],
+            ["ADG 180d", function (r) { return r.ow_adg_180d; }, "n0", "OptiWeigh 180-day ADG (g/day)."],
+            ["Animals 180d", function (r) { return r.ow_adg_180d_animals; }, "n0", "Animals in the 180-day ADG."]
+          ], ow), "Weights (daily)");
+
+          XLSX.utils.book_append_sheet(wb, sheet("Growth comparison", [
+            ["Date", function (r) { return xDate(r.comparison_date); }, "d", "Day the comparison was worked out."],
+            cohortCol("farm_name"),
+            ["Window", function (r) { return r.window_days === 9999 ? "Start to date" : r.window_days + " days"; }, "s", "Length of the comparison window."],
+            ["KleenGrow ADG (g/day)", function (r) { return r.seafeed_adg; }, "n0", "KleenGrow mob ADG over the window."],
+            ["Control ADG (g/day)", function (r) { return r.control_adg; }, "n0", "Control mob ADG over the same dates."],
+            ["Difference (g/day)", function (r) { return r.diff_g; }, "n0", "KleenGrow minus control."],
+            ["Difference (%)", function (r) { return r.diff_pct; }, "n1", "Difference as % of control."],
+            ["KleenGrow animals", function (r) { return r.seafeed_animals; }, "n0", "Animals in the KleenGrow figure."],
+            ["Control animals", function (r) { return r.control_animals; }, "n0", "Animals in the control figure."],
+            ["KleenGrow days", function (r) { return r.seafeed_days; }, "n0", "Days of data in the KleenGrow figure."],
+            ["Control days", function (r) { return r.control_days; }, "n0", "Days of data in the control figure."],
+            ["Eligible", function (r) { return r.eligible; }, "s", "Y when there is enough data to compare."],
+            ["Note", function (r) { return r.note; }, "s", "Pipeline note, e.g. why a figure is not shown yet."]
+          ], adgAll), "Growth comparison");
+
+          XLSX.utils.book_append_sheet(wb, sheet("Methane (modelled)", [
+            ["Date", function (r) { return xDate(r.record_date); }, "d", "Day of the modelled figure."],
+            cohortCol("farm_name"),
+            ["Treatment", function (r) { return trt(r.treatment); }, "s", "KleenGrow or Control mob."],
+            ["Intake (g/head/day)", function (r) { return r.intake_g_per_hd_day; }, "n1", "Lick block intake used by the model."],
+            ["Intake (g/kg liveweight)", function (r) { return r.intake_g_per_kg_lw; }, "n3", "Intake per kg liveweight."],
+            ["Bromoform dose (mg/kg DMI)", function (r) { return r.bromoform_mg_per_kg_dmi; }, "n2", "Bromoform eaten per kg dry matter intake (700 mg/kg block)."],
+            ["Abatement (%)", function (r) { return r.abatement_rate; }, "n1", "Modelled methane reduction (Goloja et al. 2026 beef model)."],
+            ["Baseline CH4 (g/head/day)", function (r) { return r.baseline_ch4_g_per_hd_day; }, "n1", "Charmley 2016 baseline: 20.7 g CH4 per kg DMI."],
+            ["CH4 abated (g/head/day)", function (r) { return r.methane_abated_g_per_hd_day; }, "n2", "Baseline x abatement %."]
+          ], D.emis.filter(sitesOf("farm_name"))), "Methane (modelled)");
+
+          if (visits.length) {
+            XLSX.utils.book_append_sheet(wb, sheet("Methane (AgScent)", [
+              ["Visit start", function (r) { return xTime(r.visit_start); }, "t", "Start of the animal's visit to the AgScent unit (Hobart time)."],
+              ["Treatment", function (r) { return trt(r.treatment); }, "s", "Treatment at the time of the visit. The Bowood mob on unit 1147 moved from KleenGrow to control blocks on 4 Nov 2026."],
+              ["AgScent unit", function (r) { return r.unit_serial; }, "n0", "AgScent unit serial."],
+              ["EID", function (r) { return r.eid; }, "s", "Animal's electronic ID."],
+              ["Duration (s)", function (r) { return r.duration_s; }, "n0", "Length of the visit."],
+              ["Weight (kg)", function (r) { return r.weight_kg; }, "n1", "Weight recorded at the visit, where available."],
+              ["CH4 avg (ppm)", function (r) { return r.ch4_avg_ppm; }, "n1", "Average methane concentration over the visit."],
+              ["CH4 baseline (ppm)", function (r) { return r.ch4_baseline_ppm; }, "n1", "Background methane."],
+              ["CO2 avg (ppm)", function (r) { return r.co2_avg_ppm; }, "n0", "Average CO2 concentration."],
+              ["CO2 baseline (ppm)", function (r) { return r.co2_baseline_ppm; }, "n0", "Background CO2."],
+              ["CH4 estimate avg", function (r) { return r.ch4_est_avg; }, "n2", "AgScent's methane emission estimate, average (AgScent units)."],
+              ["CH4 estimate max", function (r) { return r.ch4_est_max; }, "n2", "AgScent's methane emission estimate, maximum."],
+              ["CH4 peaks", function (r) { return r.ch4_peak_count; }, "n0", "Number of methane peaks (eructations) detected."],
+              ["CH4 peak avg", function (r) { return r.ch4_peak_avg; }, "n1", "Average peak height."],
+              ["Temp (C)", function (r) { return r.temp_c; }, "n1", "Unit temperature."],
+              ["Humidity (%)", function (r) { return r.humidity_pct; }, "n0", "Unit humidity."]
+            ], visits), "Methane (AgScent)");
+          }
+
+          XLSX.utils.book_append_sheet(wb, sheet("Lick block intake", [
+            ["Date", function (r) { return xDate(r.snapshot_date); }, "d", "Day of the intake figure."],
+            cohortCol("trial_site"),
+            ["Treatment", function (r) { return trt(r.treatment); }, "s", "KleenGrow or Control blocks."],
+            ["Intake (g/head/day)", function (r) { return r.avg_consumption_g_per_hd_day; }, "n1", "Average block intake per head. 0 means no visit was logged for 14+ days, not zero intake."],
+            ["% of " + TARGET_G + " g target", function (r) { return num(r.avg_consumption_g_per_hd_day) && r.avg_consumption_g_per_hd_day > 0 ? 100 * r.avg_consumption_g_per_hd_day / TARGET_G : null; }, "n0", "Intake as a % of the " + TARGET_G + " g/head/day target."],
+            ["Blocks used to date", function (r) { return r.cumulative_blocks_used; }, "n0", "Blocks used by this mob in this cohort so far."],
+            ["Blocks per day", function (r) { return r.blocks_per_day_current; }, "n2", "Current rate of block use."],
+            ["Head count", function (r) { return r.head_count; }, "n0", "Head in the mob."]
+          ], D.usage.filter(sitesOf("trial_site"))), "Lick block intake");
+
+          XLSX.utils.book_append_sheet(wb, sheet("Block placements", [
+            ["Placed", function (r) { return xTime(r.placement_time); }, "t", "When the block was put out (from the lick block visit survey)."],
+            cohortCol("trial_site"),
+            ["Treatment", function (r) { return trt(r.treatment); }, "s", "KleenGrow or Control block."],
+            ["Trough / location", function (r) { return r.asset_id; }, "s", "Which trough or feeder."],
+            ["Location type", function (r) { return r.location_type; }, "s", "Trough or other location."],
+            ["Blocks", function (r) { return r.quantity_blocks; }, "n0", "Blocks put out."],
+            ["Block weight (kg)", function (r) { return r.unit_weight_kg; }, "n1", "Weight of one block."],
+            ["Head count", function (r) { return r.head_count; }, "n0", "Head in the mob at the time."],
+            ["Days since last", function (r) { return r.interval_days_since_previous; }, "n1", "Days since the previous block at this location."],
+            ["Intake (g/head/day)", function (r) { return r.avg_consumption_g_per_hd_day; }, "n1", "Intake worked out from the interval."],
+            ["Cost ($)", function (r) { return r.cost_aud; }, "c", "Cost of the blocks placed."]
+          ], D.place.filter(sitesOf("trial_site"))), "Block placements");
+
+          XLSX.utils.book_append_sheet(wb, sheet("Block orders", [
+            ["Order date", function (r) { return xDate(r.order_date); }, "d", "Order or invoice date."],
+            cohortCol("trial_site"),
+            ["Treatment", function (r) { return trt(r.treatment); }, "s", "KleenGrow or Control blocks."],
+            ["Blocks", function (r) { return r.blocks_ordered; }, "n0", "Blocks ordered."],
+            ["Pallets", function (r) { return r.pallets_ordered; }, "n0", "Pallets ordered, where recorded."],
+            ["Expected delivery", function (r) { return xDate(r.expected_delivery_date); }, "d", "Expected delivery date, where recorded."],
+            ["Notes", function (r) { return r.notes; }, "s", "Invoice reference. Opening stock rows carry blocks from one cohort to the next and are not new deliveries."]
+          ], D.orders.filter(sitesOf("trial_site"))), "Block orders");
+
+          XLSX.utils.book_append_sheet(wb, sheet("Costs (daily)", [
+            ["Date", function (r) { return xDate(r.calculation_date); }, "d", "Day of the running totals."],
+            cohortCol("farm_name"),
+            ["Treatment", function (r) { return trt(r.treatment); }, "s", "KleenGrow or Control mob."],
+            ["Blocks cost to date ($)", function (r) { return r.cumulative_cost_aud; }, "c", "Running cost of blocks fed in this cohort."],
+            ["Cost per head to date ($)", function (r) { return r.cost_per_head_aud; }, "c", "Blocks cost to date / head."],
+            ["Cost per head per day ($)", function (r) { return r.cost_per_head_day_aud; }, "n4", "Average block cost per head per day."],
+            ["Head", function (r) { return r.representative_head_count; }, "n0", "Head in the mob."],
+            ["Days of data", function (r) { return r.days_of_data; }, "n0", "Days in the running totals."],
+            ["KleenGrow eaten to date (g/head)", function (r) { return r.cumulative_seafeed_intake_g_per_head; }, "n1", "Running KleenGrow intake per head."],
+            ["CH4 abated to date (kg/head)", function (r) { return r.cumulative_ch4_abated_kg_per_head; }, "n4", "Running modelled methane abated per head."],
+            ["Cost per kg CH4 abated ($)", function (r) { return r.cost_per_kg_ch4_abated_aud; }, "c", "Blocks cost / kg CH4 abated."],
+            ["Weight gain to date (kg/head)", function (r) { return r.weight_gain_kg_per_head; }, "n2", "Running weight gain per head."],
+            ["Cost per kg gain ($)", function (r) { return r.cost_per_kg_gain_aud; }, "c", "Blocks cost / kg gained."],
+            ["CH4 intensity baseline (kg CO2e/kg gain)", function (r) { return r.ch4_intensity_baseline_kg_co2e_per_kg_lwg; }, "n2", "Emissions per kg liveweight gain without KleenGrow."],
+            ["CH4 intensity (kg CO2e/kg gain)", function (r) { return r.ch4_intensity_kg_co2e_per_kg_lwg; }, "n2", "Emissions per kg liveweight gain after modelled abatement."],
+            ["Notes", function (r) { return r.notes; }, "s", "Pipeline note."]
+          ], D.econ.filter(sitesOf("farm_name"))), "Costs (daily)");
+
+          if (pasture.length) {
+            XLSX.utils.book_append_sheet(wb, sheet("Pasture quality", [
+              ["Sample date", function (r) { return xDate(r.sample_date); }, "d", "Day the pasture was sampled."],
+              cohortCol("farm_name"),
+              ["Treatment", function (r) { return trt(r.treatment); }, "s", "Paddock grazed by the KleenGrow or Control mob."],
+              ["Crude protein (% DM)", function (r) { return r.crude_protein_pct_dm; }, "n1", "Crude protein, % of dry matter."],
+              ["aNDF (% DM)", function (r) { return r.andf_pct_dm; }, "n1", "Neutral detergent fibre, % of dry matter."],
+              ["ME (MJ/kg)", function (r) { return r.me_mj_per_kg; }, "n1", "Metabolisable energy."],
+              ["Lab", function (r) { return r.lab; }, "s", "Testing lab."],
+              ["Reported", function (r) { return xDate(r.date_reported); }, "d", "Date the lab reported."]
+            ], pasture), "Pasture quality");
+          }
+          if (lab.length) {
+            XLSX.utils.book_append_sheet(wb, sheet("Block lab tests", [
+              ["Sampling date", function (r) { return xDate(r.sampling_date); }, "d", "Day the block was sampled."],
+              ["Sample", function (r) { return r.sample_label; }, "s", "Sample label (pallet first)."],
+              ["Treatment", function (r) { return trt(r.treatment); }, "s", "KleenGrow or Control block."],
+              ["Position", function (r) { return r.position; }, "s", "Where on the block the sample came from."],
+              ["Stage", function (r) { return r.stage; }, "s", "Storage stage."],
+              ["Days in storage", function (r) { return r.days_in_storage; }, "n0", "Days the block was stored before sampling."],
+              ["Analyte", function (r) { return r.analyte; }, "s", "What was measured."],
+              ["Result", function (r) { return r.result_value; }, "n1", "Lab result. The model uses a fixed 700 mg/kg; this is a range check only."],
+              ["Qualifier", function (r) { return r.result_qualifier; }, "s", "e.g. < for below detection."],
+              ["Unit", function (r) { return r.result_unit; }, "s", "Result unit."],
+              ["Lab", function (r) { return r.lab; }, "s", "Testing lab."]
+            ], lab), "Block lab tests");
+          }
+          if (weather.length) {
+            XLSX.utils.book_append_sheet(wb, sheet("Weather", [
+              ["Date", function (r) { return xDate(r.obs_date); }, "d", "Day."],
+              ["Region", function (r) { return r.region; }, "s", "Weather region for the farm."],
+              ["Max temp (C)", function (r) { return r.temp_max_c; }, "n1", "Daily maximum temperature."],
+              ["Min temp (C)", function (r) { return r.temp_min_c; }, "n1", "Daily minimum temperature."],
+              ["Mean temp (C)", function (r) { return r.temp_mean_c; }, "n1", "Daily mean temperature."],
+              ["Rain (mm)", function (r) { return r.precip_sum_mm; }, "n1", "Daily rainfall."],
+              ["Humidity (%)", function (r) { return r.relative_humidity_mean_pct; }, "n0", "Mean relative humidity."],
+              ["THI", function (r) { return r.thi_mean; }, "n1", "Temperature-humidity index."],
+              ["Heat stress", function (r) { return r.heat_stress_category; }, "s", "Heat stress category from THI."]
+            ], weather), "Weather");
+          }
+
+          var g = XLSX.utils.aoa_to_sheet([["Sheet", "Column", "What it means"]].concat(GUIDE));
+          g["!cols"] = [{ wch: 20 }, { wch: 34 }, { wch: 100 }];
+          XLSX.utils.book_append_sheet(wb, g, "Column guide");
+          return wb;
+        });
+      }
+
+      function download(farm, btn) {
+        var status = document.querySelector('[data-status="' + farm.replace(/"/g, '\\"') + '"]');
+        if (!window.XLSX) { if (status) status.textContent = "The Excel tool did not load. Refresh the page and try again."; return; }
+        btn.disabled = true;
+        if (status) status.textContent = "Building the workbook…";
+        buildWorkbook(farm).then(function (wb) {
+          var name = ymd(Date.now()) + " " + farm + " LEL Data History.xlsx";
+          XLSX.writeFile(wb, name, { compression: true });
+          if (status) status.textContent = "Downloaded " + name;
+        }).catch(function (e) {
+          console.error(e);
+          if (status) status.textContent = "Could not build the workbook: " + e.message;
+        }).then(function () { btn.disabled = false; });
+      }
+
+      // ------------------------------------------------------------
+      // Start
+      // ------------------------------------------------------------
+      document.getElementById("frFilter").addEventListener("click", function (e) {
+        var b = e.target.closest(".fr-pill"); if (!b) return;
+        selected = b.getAttribute("data-farm");
+        try { localStorage.setItem("lelFarmReportsFarm", selected); } catch (err) {}
+        render();
+      });
+      document.getElementById("frFarms").addEventListener("click", function (e) {
+        var b = e.target.closest("[data-dl]"); if (!b) return;
+        download(b.getAttribute("data-dl"), b);
+      });
+
+      renderMethod();
+      loadSummary().then(function () {
+        SITES = allSites();
+        var farms = {};
+        SITES.forEach(function (s) { farms[farmOf(s)] = 1; });
+        FARMS = Object.keys(farms).sort();
+        FARMS.forEach(function (f) { FIG[f] = farmFigures(f, SITES); });
+        FARMS = FARMS.filter(function (f) { return FIG[f].cohorts.length; });
+        try { var s = localStorage.getItem("lelFarmReportsFarm"); if (s && (s === "all" || FARMS.indexOf(s) >= 0)) selected = s; } catch (err) {}
+        renderFilter();
+        render();
+      }).catch(function (e) {
+        console.error(e);
+        document.getElementById("frFarms").innerHTML = "";
+        document.getElementById("frError").innerHTML = '<div class="fr-error">The farm data could not be loaded (' + esc(e.message) + "). Refresh the page to try again.</div>";
+      });
+    })();
+    </script>
+  </body>
+</html>
