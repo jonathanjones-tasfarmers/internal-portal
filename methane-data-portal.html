@@ -318,6 +318,13 @@
   .ag-skel { display:inline-block; height:0.8em; vertical-align:middle; border-radius:6px; background-size:250% 100%; animation:ag-shimmer 1.4s ease-in-out infinite; background-image:linear-gradient(90deg, rgba(4,18,33,0.08) 25%, rgba(4,18,33,0.16) 37%, rgba(4,18,33,0.08) 63%); }
   @media (prefers-reduced-motion: reduce) { .ag-skel { animation: none !important; } }
 
+  #ag-x-wrap > .ag-section-label:first-child { margin-top: 28px; }
+  .ag-x { border-top-color: var(--tf-navy-900); }
+  .ag-x .ag-est-tools label { display: inline-flex; align-items: center; gap: 8px; }
+  .ag-x .ag-est-cell .val.up { color: var(--tf-navy-900); }
+  .ag-x .ag-est-cell .val.down { color: #1d7359; }
+  .ag-x-key { display: flex; gap: 16px; flex-wrap: wrap; font-family: var(--font-display); font-size: 11.5px; color: var(--text-muted); margin: 0 0 10px; }
+  .ag-x-key span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
   .ag-page.ag-embedded { max-width: none; padding: 0; }
   .ag-page.ag-embedded .ag-kpi-grid + .ag-section-label { margin-top: 28px; }
 </style>
@@ -365,7 +372,7 @@
 
   <section id="agscent">
     <h2 class="lp-section">Measured with AgScent</h2>
-    <p class="lp-section-sub">Breath methane measured by the AgScent sensor on Bowood&rsquo;s OptiWeigh unit, KleenGrow animals only, compared with what an untreated animal of the same weight would be expected to emit.</p>
+    <p class="lp-section-sub">Breath methane measured by the AgScent sensor on Bowood&rsquo;s OptiWeigh unit. The mob was on KleenGrow blocks until the crossover, then on control blocks, so the same animals are measured both ways.</p>
     <select class="ag-select" id="ag-farm" aria-label="Farm" style="display:none;"></select>
 <div class="ag-page ag-embedded">
 
@@ -378,13 +385,38 @@
 
         <div class="ag-kpi-grid" id="ag-kpis"></div>
 
-    <p class="ag-section-label">Measured vs expected methane</p>
-    <p class="ag-section-intro">Each animal's measured methane (g CH4/day) against what Charmley's equation expects for an untreated animal of that weight: liveweight &times; dry matter intake &times; g CH4 per kg intake, the same inputs as the modelled abatement. Under 100% means measured methane is below the untreated expectation.</p>
-    <div class="ag-est" id="ag-est">
+    <div id="ag-x-wrap">
+    <p class="ag-section-label">KleenGrow vs control blocks</p>
+    <p class="ag-section-intro" id="ag-x-intro"></p>
+    <div class="ag-est ag-x" id="ag-x">
       <div class="ag-est-tools">
-        <label for="ag-col">AgScent estimate used</label>
-        <select class="ag-select" id="ag-col"><option value="avg">CH4 estimate, average (AVG)</option><option value="max">CH4 estimate, maximum (MAX)</option></select>
+        <label>KleenGrow period <select class="ag-select" id="ag-x-win"><option value="56">Last 8 weeks before the switch</option><option value="match">Same length as the control period</option><option value="all">Whole KleenGrow period</option></select></label>
+        <label>Settling in <select class="ag-select" id="ag-x-settle"><option value="0">Use every day after the switch</option><option value="7" selected>Leave out the first 7 days</option><option value="14">Leave out the first 14 days</option></select></label>
+        <label>AgScent estimate <select class="ag-select" id="ag-col"><option value="avg">Average (AVG)</option><option value="max">Maximum (MAX)</option></select></label>
       </div>
+      <div class="ag-est-grid" id="ag-x-grid"></div>
+      <p class="ag-est-verdict" id="ag-x-verdict"></p>
+    </div>
+    <div class="ag-grid" style="margin-top:16px;">
+      <div class="ag-card" style="grid-column: 1 / -1;">
+        <h3>Week by week, through the switch</h3>
+        <p class="ag-card-sub">Measured methane as a % of the Charmley expectation for each visit's weight, in 7-day blocks counted from the switch. Blocks with fewer than <span id="ag-x-minwk"></span> filtered visits are left blank. Dashed lines are the two period averages from the panel above.</p>
+        <p class="ag-x-key"><span style="--c:#3aa989">KleenGrow blocks</span><span style="--c:#a9b8c4">Settling in (left out)</span><span style="--c:#041221">Control blocks</span></p>
+        <div class="ag-chart-box tall"><canvas id="ag-ch-x-week" aria-label="Weekly methane through the crossover"></canvas></div>
+      </div>
+      <div class="ag-card" style="grid-column: 1 / -1;">
+        <h3>Same animals, before and after</h3>
+        <p class="ag-card-sub">Each animal with at least <span id="ag-x-minpair"></span> filtered visits in both periods, sorted by change. Where the navy dot sits to the right of the mint one, that animal's methane rose after coming off KleenGrow.</p>
+        <p class="ag-x-key"><span style="--c:#3aa989">On KleenGrow</span><span style="--c:#041221">On control</span></p>
+        <div class="ag-chart-box tall" id="ag-x-pair-box"><canvas id="ag-ch-x-pair" aria-label="Each animal before and after the switch"></canvas></div>
+        <div class="ag-empty" id="ag-x-pair-empty">No animals have enough visits in both periods yet.</div>
+      </div>
+    </div>
+    </div>
+
+    <p class="ag-section-label">Measured vs expected methane (KleenGrow period)</p>
+    <p class="ag-section-intro">KleenGrow-period visits only. Each animal's measured methane (g CH4/day) against what Charmley's equation expects for an untreated animal of that weight: liveweight &times; dry matter intake &times; g CH4 per kg intake, the same inputs as the modelled abatement. Under 100% means measured methane is below the untreated expectation.</p>
+    <div class="ag-est" id="ag-est">
       <div class="ag-est-grid" id="ag-est-grid"></div>
       <p class="ag-est-verdict" id="ag-est-verdict"></p>
     </div>
@@ -461,7 +493,7 @@
     <details class="lp-fold"><summary>Animals <span class="lp-fold-hint">one row per EID, with CSV export</span></summary><div class="lp-fold-body">
 
     
-    <p class="ag-section-intro">One row per EID. Reliability is by valid visit count: Reliable <span id="ag-minrel"></span> or more, Indicative <span id="ag-minind2"></span> to <span id="ag-minrel2"></span>, Too few below that. All animals are in the KleenGrow treatment group.</p>
+    <p class="ag-section-intro">One row per EID. Reliability is by valid visit count: Reliable <span id="ag-minrel"></span> or more, Indicative <span id="ag-minind2"></span> to <span id="ag-minrel2"></span>, Too few below that. Visits from both periods are included.</p>
     <div class="ag-table-wrap">
       <div class="ag-table-tools">
         <input class="ag-input" id="ag-search" type="search" placeholder="Search EID" aria-label="Search EID">
@@ -501,7 +533,9 @@
         <li>Estimates are in grams of CH4 per day. AgScent's export does not say which method (Bell or Madsen) produced them, or whether the AVG or MAX column is the one to use, and the two give very different results.</li>
         <li>Expected methane is Charmley's equation applied to each animal's weight. TIA found this same sensor reads roughly a third of that on untreated animals, so a measured figure well below 100% is not by itself proof of KleenGrow's effect.</li>
         <li>Individual visits vary a lot. Use animal figures only when marked Reliable, and herd trends only where the week has enough visits.</li>
-        <li>All readings are from KleenGrow-fed animals. Bowood is the only farm with a unit, so there is no control group in this data and no comparison to draw from it.</li>
+        <li>Bowood is the only farm with a unit. Its mob was on KleenGrow blocks until the crossover, then moved onto control blocks. Comparing the same animals before and after is the fairest test this data allows, because it uses the sensor's own readings on both sides rather than Charmley's figure for an untreated animal.</li>
+        <li>Both periods are shown as a % of Charmley's expectation for each visit's weight, so the comparison allows for the animals growing. Bromoform's effect wears off over days, not hours, so the first days after the switch can be left out as settling in.</li>
+        <li>Season, pasture and sensor drift also change over time, so a shift at the switch is suggestive, not proof. It firms up as more weeks of control data load.</li>
       </ul>
     </div></div></details>
   </div>
@@ -992,7 +1026,7 @@
 
   var MINT = '#3aa989', BLUE = '#2e6f9e', SLATE = '#a9b8c4', AMBER = '#c98a2e', NAVY = '#041221';
 
-  var FIELDS = "visit_start,farm,eid,duration_s,weight_kg,ch4_baseline_ppm,ch4_est_avg,ch4_est_max,ch4_peak_count,has_estimate,is_valid_visit,imported_at";
+  var FIELDS = "visit_start,farm,treatment,eid,duration_s,weight_kg,ch4_baseline_ppm,ch4_est_avg,ch4_est_max,ch4_peak_count,has_estimate,is_valid_visit,imported_at";
 
   // Measured vs expected: quality filters from the TIA report on this unit.
   var TIA_MIN_DURATION_S = 60;     // visit longer than this
@@ -1003,7 +1037,14 @@
   var BOOT_N = 3000;               // bootstrap resamples (over animals)
   var ASSUMP_URL = "https://services6.arcgis.com/RkRGg1mAki7yG3EG/arcgis/rest/services/LEL_Model_Assumptions_Public/FeatureServer/0/query";
   var EMISSIONS_URL = "https://services6.arcgis.com/RkRGg1mAki7yG3EG/arcgis/rest/services/LEL_Emissions_Data_view/FeatureServer/0/query";
-  var DEFAULT_DMI = 0.025, DEFAULT_MY = 20.7;   // same as the pipeline; used only if the live lookup fails
+  var DEFAULT_DMI = 0.025, DEFAULT_MY = 20.7;
+  // Crossover: blocks the mob on each farm's AgScent unit was on, from each date (Tasmanian local).
+  // Visits before the first entry are KleenGrow. A visit's own `treatment` value in
+  // LEL_Methane_Visits wins over this list once the import script fills it.
+  var PHASES = { 'Bowood Farm': [{ from: '2026-11-04', treatment: 'control' }] };
+  var X_MIN_ANIMAL_VISITS = 3;     // filtered visits per animal per period
+  var X_MIN_BLOCK_VISITS = 15;     // filtered visits needed to plot a 7-day block
+  var X_BLOCKS_BEFORE = 12;        // 7-day blocks shown before the switch   // same as the pipeline; used only if the live lookup fails
 
   // ============================================================
   // HELPERS
@@ -1060,7 +1101,7 @@
       return {
         t: a.visit_start, day: dayKey(a.visit_start), farm: a.farm || 'Unknown',
         eid: a.eid || '', dur: a.duration_s, wt: a.weight_kg, base: a.ch4_baseline_ppm,
-        est: a.ch4_est_avg, estMax: a.ch4_est_max, peaks: a.ch4_peak_count, imp: a.imported_at, hasEst: a.has_estimate === 'Y', valid: a.is_valid_visit === 'Y'
+        trt: a.treatment || null, est: a.ch4_est_avg, estMax: a.ch4_est_max, peaks: a.ch4_peak_count, imp: a.imported_at, hasEst: a.has_estimate === 'Y', valid: a.is_valid_visit === 'Y'
       };
     });
   }
@@ -1104,10 +1145,11 @@
       kpi('Visits', fmtInt(rows.length), fmtDay(first) + ' to ' + fmtDay(last)) +
       kpi('With an estimate', Math.round(withEst.length / rows.length * 100) + '%', fmtInt(withEst.length) + ' of ' + fmtInt(rows.length) + ' visits', withEst.length / rows.length < 0.5 ? 'warn' : '') +
       kpi('Days with data', dayKeys.length + ' of ' + span, Math.round(dayKeys.length / span * 100) + '% of the period', dayKeys.length / span < 0.7 ? 'warn' : '') +
-      kpi('Group', 'KleenGrow', 'All readings are treatment animals') +
+      (function(){ var sw = switchOf(rows); return sw ? kpi('Blocks now', sw.treatment === 'control' ? 'Control' : 'KleenGrow', 'Since ' + fmtDayY(sw.from) + '. KleenGrow before that.') : kpi('Blocks', 'KleenGrow', 'All readings are treatment animals'); })() +
       kpi('Median estimate', fmt1(medEst), 'g CH4/day per valid visit (sensor reads low, see below)');
 
-    renderEstimate(rows);
+    renderCrossover(rows);
+    renderEstimate(rows.filter(function(r){ return phaseOf(r) === 'seafeed'; }));
     renderDaily(days, first, last, valid);
     renderDetect(rows);
     renderGaps(dayKeys);
@@ -1352,6 +1394,156 @@
     charts.ratioM = new Chart($('ag-ch-ratio-m'), { data: { labels: months.map(mlabel), datasets: mds }, options: om });
   }
 
+  // ---------------- Crossover: KleenGrow vs control blocks ----------------
+  function phaseOf(r){
+    if (r.trt) return r.trt;
+    var list = PHASES[r.farm] || [], t = 'seafeed';
+    list.forEach(function(p){ if (r.day >= p.from) t = p.treatment; });
+    return t;
+  }
+  function switchOf(rows){ // first switch away from KleenGrow on a farm in these rows
+    for (var i = 0; i < rows.length; i++) { var l = PHASES[rows[i].farm]; if (l && l.length) return { farm: rows[i].farm, from: l[0].from, treatment: l[0].treatment }; }
+    var c = rows.filter(function(r){ return r.trt === 'control'; }).map(function(r){ return r.day; }).sort();
+    return c.length ? { farm: rows[0].farm, from: c[0], treatment: 'control' } : null;
+  }
+  function qualityOk(r){ return r.eid && r.wt > 0 && estOf(r) != null && r.dur > TIA_MIN_DURATION_S && r.peaks != null && r.peaks >= TIA_MIN_PEAKS; }
+  function animalsIn(rows){
+    var per = {}; rows.forEach(function(r){ (per[r.eid] = per[r.eid] || []).push(r); });
+    return Object.keys(per).filter(function(e){ return per[e].length >= X_MIN_ANIMAL_VISITS; }).map(function(e){
+      var g = per[e], m = mean(g.map(estOf)), w = mean(g.map(function(r){ return r.wt; }));
+      return { eid: e, n: g.length, m: m, w: w, exp: expectedG(w) };
+    });
+  }
+  function herdRatio(an){ return mean(an.map(function(a){ return a.m; })) / mean(an.map(function(a){ return a.exp; })); }
+  var xRows = [];
+  function renderCrossover(rows){
+    if (rows) xRows = rows;
+    ['xWeek', 'xPair'].forEach(function(k){ if (charts[k]) { charts[k].destroy(); delete charts[k]; } });
+    var sw = switchOf(xRows);
+    $('ag-x-wrap').style.display = sw ? 'block' : 'none';
+    if (!sw) return;
+    $('ag-x-minwk').textContent = X_MIN_BLOCK_VISITS;
+    $('ag-x-minpair').textContent = X_MIN_ANIMAL_VISITS;
+    var settle = +$('ag-x-settle').value, winSel = $('ag-x-win').value;
+    var farmRows = xRows.filter(function(r){ return r.farm === sw.farm; });
+    var good = farmRows.filter(qualityOk);
+    var lastDay = farmRows.reduce(function(m, r){ return r.day > m ? r.day : m; }, sw.from);
+    var ctlStart = addDays(sw.from, settle);
+    var ctlDays = Math.max(0, daysBetween(ctlStart, lastDay) + 1);
+    var kgFrom = winSel === 'all' ? '0000-00-00' : addDays(sw.from, -(winSel === 'match' ? Math.max(ctlDays, 7) : +winSel));
+    var kgRows = good.filter(function(r){ return phaseOf(r) === 'seafeed' && r.day < sw.from && r.day >= kgFrom; });
+    var ctRows = good.filter(function(r){ return phaseOf(r) === 'control' && r.day >= ctlStart; });
+    var kgFirst = kgRows.reduce(function(m, r){ return r.day < m ? r.day : m; }, sw.from);
+    $('ag-x-intro').textContent = 'On ' + fmtDayY(sw.from) + ' the ' + sw.farm + ' mob on the AgScent unit moved from KleenGrow onto control blocks. If KleenGrow was cutting methane, readings should rise back toward the untreated level after the switch. Both periods use the same quality filters as below, shown as a % of the Charmley expectation for each animal\'s weight so the comparison allows for growth.';
+    var kA = animalsIn(kgRows), cA = animalsIn(ctRows);
+    var grid = $('ag-x-grid'), verdict = $('ag-x-verdict');
+    var kgSub = fmtDay(kgFirst) + ' to ' + fmtDay(addDays(sw.from, -1)) + '. ' + kA.length + ' animals, ' + fmtInt(kgRows.length) + ' visits.';
+    var ctSub = ctlDays ? fmtDay(ctlStart) + ' to ' + fmtDay(lastDay) + '. ' + cA.length + ' animals, ' + fmtInt(ctRows.length) + ' visits.' : 'No days yet after the settling-in period.';
+    var pts = function(v){ var n = Math.round(v); return (n > 0 ? '+' : (n < 0 ? '−' : '')) + Math.abs(n) + ' pts'; };
+    if (kA.length < 5 || cA.length < 5) {
+      grid.innerHTML = cell('KleenGrow blocks', kA.length >= 5 ? pctTxt(herdRatio(kA)) : '–', kgSub) +
+        cell('Control blocks', cA.length >= 5 ? pctTxt(herdRatio(cA)) : '–', ctSub) +
+        cell('Change', '–', 'At least 5 animals with ' + X_MIN_ANIMAL_VISITS + '+ filtered visits are needed in each period.');
+      verdict.textContent = 'Not enough data in ' + (kA.length < 5 ? 'the KleenGrow period' : 'the control period') + ' yet. Try a longer KleenGrow period or a shorter settling-in, or load more data.';
+    } else {
+      var rk = herdRatio(kA), rc = herdRatio(cA), ch = (rc - rk) * 100;
+      // Seeded so the range and verdict do not change on every reload.
+      var seed = 20261104, rnd = function(){ seed = (seed + 0x6D2B79F5) | 0; var t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+      var out = [];
+      for (var b = 0; b < BOOT_N; b++) {
+        var sk = 0, ek = 0, sc = 0, ec = 0, j, a;
+        for (j = 0; j < kA.length; j++) { a = kA[Math.floor(rnd() * kA.length)]; sk += a.m; ek += a.exp; }
+        for (j = 0; j < cA.length; j++) { a = cA[Math.floor(rnd() * cA.length)]; sc += a.m; ec += a.exp; }
+        out.push((sc / ec - sk / ek) * 100);
+      }
+      out.sort(function(x, y){ return x - y; });
+      var lo = out[Math.floor(BOOT_N * 0.025)], hi = out[Math.floor(BOOT_N * 0.975)];
+      var kByE = {}; kA.forEach(function(a){ kByE[a.eid] = a; });
+      var pairs = cA.filter(function(a){ return kByE[a.eid]; }).map(function(a){ var k = kByE[a.eid]; return { eid: a.eid, k: k.m / k.exp * 100, c: a.m / a.exp * 100 }; });
+      var up = pairs.filter(function(p){ return p.c > p.k; }).length;
+      var medCh = pairs.length ? median(pairs.map(function(p){ return p.c - p.k; })) : null;
+      grid.innerHTML =
+        cell('KleenGrow blocks', pctTxt(rk), kgSub + ' ' + fmt1(mean(kA.map(function(a){ return a.m; }))) + ' g/day measured.') +
+        cell('Control blocks', pctTxt(rc), ctSub + ' ' + fmt1(mean(cA.map(function(a){ return a.m; }))) + ' g/day measured.') +
+        '<div class="ag-est-cell"><p class="lab">Change after the switch</p><p class="val ' + (Math.round(lo) > 0 ? 'up' : (Math.round(hi) < 0 ? 'down' : '')) + '">' + esc(pts(ch)) + '</p><p class="sub">' + esc('Range ' + pts(lo) + ' to ' + pts(hi) + ' (95%, sampling only). Positive means methane rose.') + '</p></div>' +
+        cell('Same animals', pairs.length ? up + ' of ' + pairs.length + ' rose' : '–', pairs.length ? 'Animals with ' + X_MIN_ANIMAL_VISITS + '+ filtered visits in both periods. Median change ' + pts(medCh) + '.' : 'No animal has enough visits in both periods yet.');
+      var v = 'On control blocks, measured methane is ' + pctTxt(rc) + ' of the Charmley expectation, against ' + pctTxt(rk) + ' on KleenGrow: a change of ' + pts(ch) + ' (95% range ' + pts(lo) + ' to ' + pts(hi) + '). ';
+      var rlo = Math.round(lo), rhi = Math.round(hi);
+      if (rlo > 0) v += 'That is a clear rise, in line with methane returning toward baseline without KleenGrow.';
+      else if (rhi < 0) v += 'Methane has fallen rather than risen, so there is no sign yet of a return to baseline.';
+      else v += (ch < 0 ? 'If anything it has dipped, but the range' : (ch > 0 ? 'It has risen a little, but the range' : 'The range')) + ' reaches no change, so there is no clear shift yet.';
+      v += ' Based on ' + ctlDays + ' days of control data' + (settle ? ' after leaving out the first ' + settle + ' days' : '') + '; it firms up as more weeks load.';
+      verdict.textContent = v;
+      renderPairs(pairs);
+    }
+    if (kA.length < 5 || cA.length < 5) renderPairs([]);
+    renderXWeek(good, sw, settle, kA.length >= 5 ? herdRatio(kA) : null, cA.length >= 5 ? herdRatio(cA) : null, kgFrom, ctlStart);
+  }
+  function renderXWeek(good, sw, settle, rk, rc, kgFrom, ctlStart){
+    var lastDay = good.reduce(function(m, r){ return r.day > m ? r.day : m; }, sw.from);
+    var nAfter = Math.floor(daysBetween(sw.from, lastDay) / 7);
+    var bins = [];
+    for (var i = -X_BLOCKS_BEFORE; i <= nAfter; i++) bins.push({ i: i, start: addDays(sw.from, i * 7), m: 0, e: 0, n: 0 });
+    good.forEach(function(r){
+      var i = Math.floor(daysBetween(sw.from, r.day) / 7) + X_BLOCKS_BEFORE;
+      if (i < 0 || i >= bins.length) return;
+      var pre = r.day < sw.from;
+      if (pre ? phaseOf(r) !== 'seafeed' : phaseOf(r) !== 'control') return;
+      var b = bins[i]; b.m += estOf(r); b.e += expectedG(r.wt); b.n++;
+    });
+    var colour = function(b){ return b.i < 0 ? MINT : (b.i * 7 < settle ? SLATE : NAVY); };
+    var o = baseOpts();
+    o.plugins.legend.display = false;
+    o.scales.y.ticks.callback = function(v){ return v + '%'; };
+    o.scales.y.title = { display: true, text: '% of expected', font: { size: 10 } };
+    o.scales.x.ticks.maxTicksLimit = 10;
+    o.plugins.tooltip = { callbacks: {
+      title: function(it){ var b = bins[it[0].dataIndex]; return fmtDayY(b.start) + ' to ' + fmtDay(addDays(b.start, 6)); },
+      label: function(c){ var b = bins[c.dataIndex]; return c.dataset.type === 'bar' ? Math.round(c.parsed.y) + '% of expected, ' + b.n + ' visits' : c.dataset.label + ': ' + Math.round(c.parsed.y) + '%'; } } };
+    var seg = function(label, val, from, to, col){ return { type: 'line', label: label, data: bins.map(function(b){ return val != null && b.start >= from && b.start < to ? val * 100 : null; }), borderColor: col, borderDash: [6, 4], borderWidth: 2, pointRadius: 0, fill: false, spanGaps: false }; };
+    var switchLine = { id: 'xSwitch', afterDatasetsDraw: function(ch){
+      var x = ch.scales.x, a = ch.chartArea, i = X_BLOCKS_BEFORE;
+      var px = (x.getPixelForValue(i - 1) + x.getPixelForValue(i)) / 2, c = ch.ctx;
+      c.save(); c.strokeStyle = NAVY; c.lineWidth = 1.5; c.beginPath(); c.moveTo(px, a.top); c.lineTo(px, a.bottom); c.stroke();
+      var lab = 'Switch to control, ' + fmtDay(sw.from);
+      c.fillStyle = NAVY; c.font = 'bold 11px Tahoma, Verdana, sans-serif';
+      var room = px + 6 + c.measureText(lab).width <= a.right;
+      c.textAlign = room ? 'left' : 'right';
+      c.fillText(lab, room ? px + 6 : px - 6, a.top + 12); c.restore();
+    } };
+    charts.xWeek = new Chart($('ag-ch-x-week'), {
+      data: { labels: bins.map(function(b){ return fmtDay(b.start); }), datasets: [
+        { type: 'bar', label: 'Measured', data: bins.map(function(b){ return b.n >= X_MIN_BLOCK_VISITS ? b.m / b.e * 100 : null; }), backgroundColor: bins.map(colour), borderWidth: 0, order: 3 },
+        seg('KleenGrow average', rk, kgFrom, sw.from, MINT),
+        seg('Control average', rc, addDays(ctlStart, -6), '9999', NAVY)
+      ] },
+      options: o, plugins: [switchLine]
+    });
+  }
+  function renderPairs(pairs){
+    var has = pairs.length > 0;
+    $('ag-x-pair-empty').style.display = has ? 'none' : 'block';
+    $('ag-x-pair-box').style.display = has ? 'block' : 'none';
+    if (!has) return;
+    pairs.sort(function(a, b){ return (a.c - a.k) - (b.c - b.k); });
+    $('ag-x-pair-box').style.height = Math.max(280, pairs.length * 18 + 60) + 'px';
+    var o = baseOpts();
+    o.indexAxis = 'y';
+    o.plugins.legend.display = false;
+    o.scales = {
+      x: { beginAtZero: true, ticks: { font: { size: 10 }, callback: function(v){ return v + '%'; } }, title: { display: true, text: '% of expected', font: { size: 10 } } },
+      y: { grid: { display: false }, ticks: { font: { size: 10 }, autoSkip: false, callback: function(v){ return '…' + pairs[v].eid.slice(-4); } } }
+    };
+    o.plugins.tooltip = { callbacks: { title: function(it){ return pairs[it[0].dataIndex].eid; }, label: function(c){ var p = pairs[c.dataIndex]; return 'KleenGrow ' + Math.round(p.k) + '%, control ' + Math.round(p.c) + '% (' + (p.c >= p.k ? '+' : '−') + Math.abs(Math.round(p.c - p.k)) + ' pts)'; } } };
+    charts.xPair = new Chart($('ag-ch-x-pair'), {
+      data: { labels: pairs.map(function(p){ return p.eid; }), datasets: [
+        { type: 'line', label: 'On KleenGrow', data: pairs.map(function(p){ return { x: p.k, y: p.eid }; }), showLine: false, pointRadius: 4, pointBackgroundColor: MINT, pointBorderColor: MINT, order: 1 },
+        { type: 'line', label: 'On control', data: pairs.map(function(p){ return { x: p.c, y: p.eid }; }), showLine: false, pointRadius: 4, pointBackgroundColor: NAVY, pointBorderColor: NAVY, order: 1 },
+        { type: 'bar', label: 'Change', data: pairs.map(function(p){ return [Math.min(p.k, p.c), Math.max(p.k, p.c)]; }), backgroundColor: SLATE, barThickness: 2, borderWidth: 0, order: 2 }
+      ] },
+      options: o
+    });
+  }
   function cell(lab, val, sub, big){
     return '<div class="ag-est-cell"><p class="lab">' + esc(lab) + '</p><p class="val' + (big ? ' big' : '') + '">' + esc(val) + '</p><p class="sub">' + esc(sub) + '</p></div>';
   }
@@ -1442,7 +1634,9 @@
   }
 
   $('ag-farm').addEventListener('change', function(){ var f = this.value; render(f ? ALL.filter(function(r){ return r.farm === f; }) : ALL); });
-  $('ag-col').addEventListener('change', function(){ renderEstimate(); });
+  $('ag-col').addEventListener('change', function(){ renderEstimate(); renderCrossover(); });
+  $('ag-x-win').addEventListener('change', function(){ renderCrossover(); });
+  $('ag-x-settle').addEventListener('change', function(){ renderCrossover(); });
   $('ag-search').addEventListener('input', drawTable);
   $('ag-rel-filter').addEventListener('change', drawTable);
   $('ag-export').addEventListener('click', exportCsv);
