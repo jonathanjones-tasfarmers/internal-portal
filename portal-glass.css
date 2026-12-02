@@ -39,7 +39,7 @@ html {
 body { background: transparent !important; }
 
 /* Glass cards (every page's card classes) */
-.sp-farm-card, .sp-roadmap-card, .sp-alert-banner, .sp-chain-card, .sp-next-card, .sp-standing-card,
+.sp-kpi-card, .sp-farm-card, .sp-roadmap-card, .sp-alert-banner, .sp-chain-card, .sp-next-card, .sp-standing-card,
 .fd-card, .fd-newfarm-panel, .or-kpi-card, .or-quarter-card, .or-pipeline-card, .or-plan-card,
 .lbp-farm-card, .lbp-card, .lbp-next, .lbp-kpi-card,
 .wd-kpi-card, .wd-card, .wd-leaderboard-list, .wd-ow-card,
@@ -90,7 +90,7 @@ table th, table td, .lp-table th, .lp-table td, details.lp-fold.lp-fold-inline {
 .sp-ask-panel { background: #f7fafc !important; }
 
 /* Dark feature tile: the first KPI on each page */
-.wd-kpi-card:first-child, .mt-kpi-card:first-child, .or-kpi-card:first-child {
+.sp-kpi-card:first-child, .wd-kpi-card:first-child, .mt-kpi-card:first-child, .or-kpi-card:first-child {
   background: linear-gradient(160deg, rgba(12, 34, 54, 0.82), rgba(4, 18, 33, 0.9)) !important;
   border: 1px solid rgba(143, 214, 191, 0.35) !important;
   box-shadow: 0 10px 30px rgba(4, 18, 33, 0.22) !important;
@@ -99,10 +99,10 @@ table th, table td, .lp-table th, .lp-table td, details.lp-fold.lp-fold-inline {
   --text-muted: #a9b8c4;
   color: #e8eef4;
 }
-.wd-kpi-card:first-child *, .mt-kpi-card:first-child *, .or-kpi-card:first-child * { border-color: rgba(255, 255, 255, 0.12); }
+.sp-kpi-card:first-child *, .wd-kpi-card:first-child *, .mt-kpi-card:first-child *, .or-kpi-card:first-child * { border-color: rgba(255, 255, 255, 0.12); }
 /* Red and green read poorly on navy: use the light tints the finance site uses */
-:is(.wd-kpi-card, .mt-kpi-card, .or-kpi-card):first-child :is([class*="bad"], [class*="behind"], [class*="neg"], [class*="danger"]) { color: #ff8a7a !important; }
-:is(.wd-kpi-card, .mt-kpi-card, .or-kpi-card):first-child :is([class*="good"], [class*="ahead"], [class*="pos"]) { color: #8fd6bf !important; }
+:is(.sp-kpi-card, .wd-kpi-card, .mt-kpi-card, .or-kpi-card):first-child :is([class*="bad"], [class*="behind"], [class*="neg"], [class*="danger"]) { color: #ff8a7a !important; }
+:is(.sp-kpi-card, .wd-kpi-card, .mt-kpi-card, .or-kpi-card):first-child :is([class*="good"], [class*="ahead"], [class*="pos"]) { color: #8fd6bf !important; }
 
 @media print {
   html { background: #fff !important; }
@@ -111,3 +111,6 @@ table th, table td, .lp-table th, .lp-table td, details.lp-fold.lp-fold-inline {
     -webkit-backdrop-filter: none; backdrop-filter: none;
   }
 }
+
+/* Bar inside the dark tile */
+.sp-kpi-card:first-child .sp-kpi-bar { background: rgba(255, 255, 255, 0.12); }

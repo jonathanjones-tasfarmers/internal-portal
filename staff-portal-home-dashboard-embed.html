@@ -221,12 +221,133 @@
   .sp-ask-close { position: absolute; top: 10px; right: 12px; z-index: 1; width: 32px; height: 32px; border-radius: 999px; border: 1px solid var(--border-default); background: #fff; color: var(--text-heading); font-size: 20px; line-height: 1; cursor: pointer; }
   .sp-ask-close:hover { border-color: var(--tf-seafeed); }
   .sp-ask-btn svg { width: 15px; height: 15px; stroke: var(--tf-seafeed); fill: none; stroke-width: 2; flex: none; }
+
+  /* Page title + headline tiles (2026-12-03, Jono: "I'd like the home headline tiles").
+     Replaces the old Hub text-card hero, so Home matches the other pages. The first tile
+     is the dark feature tile via portal-glass.css. */
+  .sp-title h1 { font-family: var(--font-display); font-size: 24px; font-weight: 700; color: var(--text-heading); margin: 8px 0 4px; }
+  .sp-title p { font-size: 13.5px; color: var(--text-muted); margin: 0 0 20px; line-height: 1.5; max-width: 760px; }
+  .sp-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0 0 28px; }
+  .sp-kpi-card { background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 18px 20px; box-shadow: var(--shadow-sm); box-sizing: border-box; min-width: 0; }
+  .sp-kpi-label { font-family: var(--font-display); font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 8px; }
+  .sp-kpi-value { font-family: var(--font-display); font-size: 28px; font-weight: 700; color: var(--text-heading); margin: 0; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .sp-kpi-value small { font-size: 13px; font-weight: 400; color: var(--text-muted); }
+  .sp-kpi-value.bad { color: var(--tf-red); }
+  .sp-kpi-note { font-family: var(--font-display); font-size: 11.5px; color: var(--text-muted); margin: 6px 0 0; line-height: 1.4; }
+  .sp-kpi-note.bad { color: var(--tf-red); font-weight: 700; }
+  .sp-kpi-bar { height: 6px; border-radius: 999px; background: rgba(13,27,42,0.08); overflow: hidden; margin: 10px 0 0; }
+  .sp-kpi-bar > span { display: block; height: 100%; border-radius: 999px; background: var(--tf-seafeed); }
+  @media (max-width: 900px) { .sp-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 480px) { .sp-kpi-grid { grid-template-columns: 1fr; } }
 </style>
 <link rel="stylesheet" href="portal-common.css" />
 <link rel="stylesheet" href="portal-glass.css" />
 <script src="portal-common.js"></script>
 </head>
 <body>
+
+<div class="sp-title">
+  <h1>Home</h1>
+  <p>Headline figures for the Program, then each farm's current cohort.</p>
+</div>
+<div class="sp-kpi-grid" id="sp-kpi-grid">
+  <div class="sp-kpi-card" aria-hidden="true"><p class="sp-kpi-label"><span class="pp-skel pp-skel-md" style="height:9px;"></span></p><p class="sp-kpi-value"><span class="pp-skel pp-skel-sm" style="height:24px;"></span></p></div>
+  <div class="sp-kpi-card" aria-hidden="true"><p class="sp-kpi-label"><span class="pp-skel pp-skel-md" style="height:9px;"></span></p><p class="sp-kpi-value"><span class="pp-skel pp-skel-sm" style="height:24px;"></span></p></div>
+  <div class="sp-kpi-card" aria-hidden="true"><p class="sp-kpi-label"><span class="pp-skel pp-skel-md" style="height:9px;"></span></p><p class="sp-kpi-value"><span class="pp-skel pp-skel-sm" style="height:24px;"></span></p></div>
+  <div class="sp-kpi-card" aria-hidden="true"><p class="sp-kpi-label"><span class="pp-skel pp-skel-md" style="height:9px;"></span></p><p class="sp-kpi-value"><span class="pp-skel pp-skel-sm" style="height:24px;"></span></p></div>
+</div>
+<script>
+// HEADLINE TILES (2026-12-03). Four figures, each the same number its own page shows:
+//  1. ADG advantage: LEL_ADG_Comparison trial-wide row, 90-day window (30 if 90 is not
+//     usable; never under 30), as on Weights.
+//  2. CO2e abated to date: sum over farms of the latest KleenGrow cumulative CH4 per head x
+//     head count (LEL_Economics_Data) x AR5 GWP (LEL_Industry_Benchmarks), as on Methane.
+//  3. KleenGrow intake: latest trial-aggregate KleenGrow row in LEL_Emissions_Data, against
+//     the 150 g/head/day target (Jono, 2 Dec 2026).
+//  4. Next block reorder: earliest reorder-by date across current mobs, from the farm cards'
+//     own reorder maths below (they call SPKpi.reorder).
+// Each tile fills on its own, so one failed query leaves a dash, not a broken page.
+window.SPKpi = (function(){
+  var SVC = "https://services6.arcgis.com/RkRGg1mAki7yG3EG/arcgis/rest/services/";
+  var AGG = "All Farms (Trial Aggregate)", TARGET_G = 150, DEFAULT_GWP = 28;
+  var tiles = [
+    { label: "ADG advantage, 90 days" }, { label: "CO\u2082e abated to date" },
+    { label: "KleenGrow intake" }, { label: "Next block reorder" }
+  ];
+  function esc(v){ return String(v).replace(/[&<>"]/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function draw(){
+    document.getElementById("sp-kpi-grid").innerHTML = tiles.map(function(t){
+      var v = t.value == null ? '<span class="pp-skel pp-skel-sm" style="height:24px;"></span>' : t.value;
+      return '<div class="sp-kpi-card"><p class="sp-kpi-label">' + esc(t.label) + '</p>' +
+        '<p class="sp-kpi-value' + (t.bad ? ' bad' : '') + '">' + v + '</p>' +
+        (t.bar != null ? '<div class="sp-kpi-bar"><span style="width:' + Math.max(2, Math.min(100, t.bar)) + '%"></span></div>' : '') +
+        (t.note ? '<p class="sp-kpi-note' + (t.noteBad ? ' bad' : '') + '">' + t.note + '</p>' : '') + '</div>';
+    }).join("");
+  }
+  function set(i, o){ for (var k in o) tiles[i][k] = o[k]; draw(); }
+  function fail(i){ set(i, { value: "\u2013", note: "Could not load" }); }
+  function q(layer, params){
+    params.f = "json";
+    return fetch(SVC + layer + "/FeatureServer/0/query?" + new URLSearchParams(params)).then(function(r){ return r.json(); })
+      .then(function(d){ if (d.error) throw new Error(d.error.message); return (d.features || []).map(function(f){ return f.attributes; }); });
+  }
+  function fmtDate(ms){ return new Date(ms).toLocaleDateString("en-AU", { day: "numeric", month: "short" }); }
+  draw();
+
+  // 2. CO2e abated
+  Promise.all([
+    q("LEL_Industry_Benchmarks", { where: "metric_name='METHANE_GWP100_AR5'", outFields: "metric_value" }).catch(function(){ return []; }),
+    q("LEL_Economics_Data", { where: "treatment='seafeed'", outFields: "*", orderByFields: "calculation_date DESC", resultRecordCount: "2000" })
+  ]).then(function(r){
+    var gwp = (r[0][0] && r[0][0].metric_value) || DEFAULT_GWP, seen = {}, kg = 0;
+    r[1].forEach(function(a){
+      if (!a.farm_name || a.farm_name === AGG || seen[a.farm_name]) return;
+      seen[a.farm_name] = 1;
+      if (a.cumulative_ch4_abated_kg_per_head != null && a.representative_head_count) kg += a.cumulative_ch4_abated_kg_per_head * a.representative_head_count;
+    });
+    var t = kg * gwp / 1000;
+    set(1, { value: t >= 1 ? t.toFixed(2) + " <small>t</small>" : Math.round(t * 1000).toLocaleString("en-AU") + " <small>kg</small>",
+             note: "All cohorts, KleenGrow vs modelled baseline" });
+  }).catch(function(){ fail(1); });
+
+  // 3. KleenGrow intake
+  q("LEL_Emissions_Data_view", { where: "farm_name='" + AGG + "' AND treatment='seafeed' AND intake_g_per_hd_day IS NOT NULL", outFields: "intake_g_per_hd_day,record_date", orderByFields: "record_date DESC", resultRecordCount: "1" })
+    .then(function(rows){
+      var g = rows[0] && rows[0].intake_g_per_hd_day;
+      if (g == null) return set(2, { value: "\u2013", note: "No intake recorded yet" });
+      var pct = g / TARGET_G * 100;
+      set(2, { value: Math.round(g) + " <small>g/head/day</small>", bar: pct, note: Math.round(pct) + "% of the " + TARGET_G + " g target, program-wide" });
+    }).catch(function(){ fail(2); });
+
+  return {
+    // 1. ADG advantage (rows = latest LEL_ADG_Comparison day, already loaded by the farm cards)
+    adg: function(rows){
+      var pick = null;
+      [90, 30].some(function(w){
+        var r = (rows || []).filter(function(x){ return x.farm_name === AGG && x.window_days === w; })[0];
+        if (r && r.eligible === "Y" && r.diff_pct != null) { pick = r; return true; }
+      });
+      if (!pick) return set(0, { value: "\u2013", note: "Not enough OptiWeigh data yet" });
+      var v = pick.diff_pct;
+      set(0, { label: "ADG advantage, " + pick.window_days + " days",
+               value: (v >= 0 ? "+" : "\u2212") + Math.abs(v).toFixed(1) + "%",
+               note: "KleenGrow vs Control, OptiWeigh, " + pick.farms_included + (pick.farms_included === 1 ? " farm" : " farms") });
+    },
+    // 4. Next reorder (rows = computeReorderRows output)
+    reorder: function(rows){
+      var next = (rows || []).filter(function(r){ return r.reorderByMs != null; })
+        .sort(function(a, b){ return a.reorderByMs - b.reorderByMs; })[0];
+      if (!next) return set(3, { value: "\u2013", note: "No reorder dates yet" });
+      var days = Math.round((next.reorderByMs - Date.now()) / 86400000);
+      var who = esc(String(next.farm).replace(/ - Cohort \d+$/, "")) + ", " + (next.treatment === "seafeed" ? "KleenGrow" : "Control");
+      set(3, { value: days <= 0 ? "Now" : fmtDate(next.reorderByMs),
+               note: (days <= 0 ? "Past reorder date: " : days + " days away: ") + who + (next.provisional ? " (estimate)" : ""),
+               noteBad: days <= 14 });
+    },
+    fail: function(){ fail(0); fail(3); }
+  };
+})();
+</script>
 
 <!-- LEL Assistant (Stage 4, 26 Nov 2026): opens the chat panel in a new tab, so the Hub layout
      doesn't need another section. Sits beside the heading to keep the frame height unchanged. -->
@@ -353,7 +474,7 @@
   function fetchAdgComparison(){
     return q(ADG_COMPARISON_URL, {
       where: "1=1",
-      outFields: "comparison_date,farm_name,window_days,diff_pct,eligible",
+      outFields: "comparison_date,farm_name,window_days,diff_pct,eligible,farms_included",
       orderByFields: "comparison_date DESC", resultRecordCount: "200", f: "json"
     }).then(function(data){
       var rows = data.features.map(function(f){ return f.attributes; });
@@ -653,6 +774,7 @@
     var farms = Array.from(new Set(usageHistory.map(function(r){ return r.trial_site; }))).sort();
     farms = LELPortal.split(farms).current; // closed cohorts are in each page's Archive (2026-11-25)
     var reorderRows = computeReorderRows(usageHistory, orders);
+    if (window.SPKpi) { SPKpi.reorder(reorderRows); SPKpi.adg(OW_ROWS); }
 
     // econRows is sorted calculation_date DESC already (from the query),
     // so the first row per farm+treatment key is the latest reading and
@@ -686,6 +808,7 @@
     }
   }).catch(function(err){
     console.error('Farm status dashboard failed:', err);
+    if (window.SPKpi) SPKpi.fail();
     document.getElementById('sp-farm-grid').innerHTML = '<p class="sp-empty-note">Could not load farm status.</p>';
   });
 })();
