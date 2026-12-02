@@ -20,7 +20,7 @@
 
       Jono's decisions (2 Dec 2026): farm filter; all cohorts included;
       target intake 150 g/head/day; cost includes setup and running costs
-      and cost per t CO2e; weights as daily mob averages.
+      and cost per t CO2e (KleenGrow blocks only); weights as daily mob averages.
     -->
     <style>
       :root {
@@ -361,6 +361,7 @@
           });
           F.total = sum(inv.map(function (r) { return r.amount_aud; }));
           F.blocksBought = (by["KleenGrow blocks"] || 0) + (by["Control blocks"] || 0);
+          F.kgBought = by["KleenGrow blocks"] || 0;
         } else {
           // Fallback: budget costings (as used in the Spend Model).
           F.costSource = "budget";
@@ -384,8 +385,11 @@
             ["Tissue sampling", F.tissue, F.committedHead ? "Estimate: $" + COSTS.tissuePerHeadYear + "/head/yr, " + F.committedHead + " head" : "No committed head count"]
           ];
         }
-        F.perT = F.co2eT > 0 ? F.total / F.co2eT : null;
-        F.blocksPerT = F.co2eT > 0 ? F.blocksBought / F.co2eT : null;
+        // Cost per t CO2e uses KleenGrow (SeaFeed) blocks only (Jono, 2 Dec
+        // 2026): blocks bought from the invoices, or blocks fed when a farm
+        // has no invoice lines yet.
+        F.kgBlockCost = F.costSource === "invoices" ? (F.kgBought || 0) : F.blockSF;
+        F.perT = F.co2eT > 0 && F.kgBlockCost > 0 ? F.kgBlockCost / F.co2eT : null;
         return F;
       }
 
@@ -427,7 +431,7 @@
         // Cost
         var c = '<div class="fr-big">' + money(F.total) + '</div>' +
           '<div class="fr-sub">Cost to the Project since ' + niceDate(F.start) + (F.costSource === "invoices" ? ", from invoices (ex GST)" : ", estimated from budget costings") + '</div>' +
-          '<div class="fr-sub">' + (num(F.perT) ? '<b>' + money(F.perT) + '</b> per t CO2e all in, ' + money(F.blocksPerT) + ' blocks only' : "Cost per t CO2e shows once abatement is modelled") + "</div>";
+          '<div class="fr-sub">' + (num(F.perT) ? '<b>' + money(F.perT) + '</b> per t CO2e (KleenGrow blocks, ' + money(F.kgBlockCost) + ')' : "Cost per t CO2e shows once abatement is modelled") + "</div>";
         return '<div class="fr-tiles">' +
           '<div class="fr-tile"><h3>Weight</h3>' + w + "</div>" +
           '<div class="fr-tile"><h3>Methane</h3>' + m + "</div>" +
@@ -501,8 +505,9 @@
           "<p><b>Weight.</b> OptiWeigh average daily gain from start to date (LEL_ADG_Comparison, whole-cohort window), KleenGrow mob against control mob over the same dates. Cohorts are pooled by animal-days, the same way the pipelines pool the whole-Project figure.</p>",
           "<p><b>Methane.</b> Modelled with the bromoform dose model (700 mg/kg block, Goloja et al. 2026, Charmley 2016 baseline). t CO2e abated = cumulative kg CH4 abated per head × KleenGrow head × 28, added up across cohorts. The abatement % is the share of baseline methane removed across every KleenGrow day (total abated ÷ total baseline). Measured AgScent visits (Bowood) are in the workbook, not in these figures.</p>",
           "<p><b>Lick block intake.</b> Daily average g/head/day from the lick block visits (LEL_Lick_Block_Usage_History). Days that read 0 mean no visit was logged, so they are left out. The target is " + TARGET_G + " g/head/day.</p>",
-          "<p><b>Cost.</b> Where the farm has invoice lines in LEL_Farm_Costs, the cost is the sum of every invoice line for that farm, ex GST: OptiWeigh units and their freight, OptiWeigh data charges, KleenGrow and control blocks bought, block freight and pallets, and lab tests. Each farm gets two OptiWeigh units. Blocks bought includes stock not yet fed; the breakdown shows how much has been fed. Staff wages and governance are not included. Cost per t CO2e = total ÷ t CO2e abated; the blocks-only figure uses blocks bought.</p>",
-          "<p><b>If a farm has no invoice lines yet</b>, the page falls back to estimates: blocks fed are actual: the cost of every KleenGrow and control block placed (LEL_Economics_Data). Freight uses blocks delivered on Sea Forest orders (opening stock carried between cohorts is not counted twice) at $" + COSTS.freightPerTonne + "/t of " + COSTS.blockKg + " kg blocks. Setup ($" + fmt(COSTS.farmSetup) + " once), running costs ($" + fmt(COSTS.farmRunPerYear) + "/yr) and tissue sampling ($" + COSTS.tissuePerHeadYear + "/committed head/yr) are the Project's budget costings, as used in the Spend Model, because Xero does not split these by farm. Staff wages and governance are not included. Cost per t CO2e = total ÷ t CO2e abated.</p>",
+          "<p><b>Cost.</b> Where the farm has invoice lines in LEL_Farm_Costs, the cost is the sum of every invoice line for that farm, ex GST: OptiWeigh units and their freight, OptiWeigh data charges, KleenGrow and control blocks bought, block freight and pallets, and lab tests. Each farm gets two OptiWeigh units. Blocks bought includes stock not yet fed; the breakdown shows how much has been fed. Staff wages and governance are not included.</p>",
+          "<p><b>Cost per t CO2e</b> uses the KleenGrow blocks bought for the farm only (Sea Forest invoices, ex GST), divided by t CO2e abated. Control blocks, OptiWeigh, freight and lab tests are left out. Where a farm has no invoice lines yet, it uses KleenGrow blocks fed.</p>",
+          "<p><b>If a farm has no invoice lines yet</b>, the page falls back to estimates: blocks fed are actual: the cost of every KleenGrow and control block placed (LEL_Economics_Data). Freight uses blocks delivered on Sea Forest orders (opening stock carried between cohorts is not counted twice) at $" + COSTS.freightPerTonne + "/t of " + COSTS.blockKg + " kg blocks. Setup ($" + fmt(COSTS.farmSetup) + " once), running costs ($" + fmt(COSTS.farmRunPerYear) + "/yr) and tissue sampling ($" + COSTS.tissuePerHeadYear + "/committed head/yr) are the Project's budget costings, as used in the Spend Model, because Xero does not split these by farm. Staff wages and governance are not included.</p>",
           "<p><b>The Excel download</b> holds the farm's full history, every cohort, one row per day (weights are daily mob averages), with a Summary sheet matching this page and a Column guide sheet that explains every column. It is built in your browser from the same public layers, so it is always as current as the latest overnight run.</p>"
         ].join("");
       }
@@ -578,8 +583,7 @@
             ["Intake as % of target", num(F.intakeSF) ? 100 * F.intakeSF / TARGET_G : null, "%", "Target " + TARGET_G + " g/head/day"],
             ["Days at or above target", F.daysAtTarget, "days", "Out of " + F.intakeDays + " days with a KleenGrow intake figure"],
             ["Total cost to the Project", F.total, "$", F.costSource === "invoices" ? "Sum of invoice lines, ex GST (see Costs (invoices) sheet)" : "Estimate from budget costings (see below)"],
-            ["Cost per t CO2e, all in", F.perT, "$/t", "Total cost divided by t CO2e abated"],
-            ["Cost per t CO2e, blocks only", F.blocksPerT, "$/t", "KleenGrow and control blocks bought, divided by t CO2e abated"],
+            ["Cost per t CO2e", F.perT, "$/t", "KleenGrow blocks " + (F.costSource === "invoices" ? "bought" : "fed") + " (" + money(F.kgBlockCost) + ") divided by t CO2e abated"],
             [],
             ["Cost breakdown", "$", "", "Basis"]
           ];
