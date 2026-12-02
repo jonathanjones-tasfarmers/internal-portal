@@ -553,7 +553,7 @@
       // ---------- Chart images for the Dashboard ----------
       // Charts sit full width on the Dashboard at their logical size, so a font of N px prints at
       // N x 0.75 pt. 14 px is the smallest used: 10.5 pt on paper (Jono: text at least 10).
-      var CHART_W = 694, CHART_H = 310, SCALE = 3, CF = "Segoe UI, Verdana, sans-serif";
+      var CHART_W = 680, CHART_H = 310, SCALE = 3, CF = "Segoe UI, Verdana, sans-serif";
       function shortDate(key) { var p = key.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString("en-AU", { day: "numeric", month: "short" }); }
       function roll(vals, n) { return vals.map(function (_, i) { var w = vals.slice(Math.max(0, i - n + 1), i + 1).filter(num); return w.length ? w.reduce(function (s, x) { return s + x; }, 0) / w.length : null; }); }
       function chartImage(title, subtitle, cfg) {
@@ -706,7 +706,7 @@
         });
         // 12 columns sized so the sheet is as wide as an A4 page between margins (about 700 px).
         // It then prints at 100%, so every font size below is the size on paper.
-        var NC = 12, COLW = 7.6;
+        var NC = 12, COLW = 8.2;
         ws.columns = Array.apply(null, Array(NC)).map(function () { return { width: COLW }; });
         var colPx = COLW * 7 + 5, fullPx = colPx * NC;
         var row = 1;
@@ -758,7 +758,7 @@
             };
           }
           var a = merge(row, c1, row, c2); a.value = tl.k; a.font = { name: FONT, size: 10, bold: true, color: { argb: "FF" + C_MUTED } }; a.alignment = { vertical: "bottom", indent: 1 };
-          var b = merge(row + 1, c1, row + 1, c2); b.value = tl.v; b.font = { name: FONT_D, size: 18, bold: true, color: { argb: "FF" + tl.col } }; b.alignment = { vertical: "middle", indent: 1 };
+          var b = merge(row + 1, c1, row + 1, c2); b.value = tl.v; b.font = { name: FONT_D, size: 16, bold: true, color: { argb: "FF" + tl.col } }; b.alignment = { vertical: "middle", indent: 1 };
           var d = merge(row + 2, c1, row + 2, c2); d.value = tl.s; d.font = { name: FONT, size: 10, color: { argb: "FF1C2A38" } }; d.alignment = { vertical: "top", wrapText: true, indent: 1 };
         });
         row += 4;
@@ -785,7 +785,7 @@
           row += 1;
         }
         function tableHeader(spans) {
-          ws.getRow(row).height = 44;
+          ws.getRow(row).height = 58;
           var c = 1;
           spans.forEach(function (sp) {
             var cell = merge(row, c, row, c + sp[1] - 1); cell.value = sp[0];
@@ -816,7 +816,7 @@
 
         // By cohort (starts page 4, after the charts)
         section("Results by cohort");
-        tableHeader([["Cohort", 2], ["Dates", 3], ["Days", 1, "right"], ["ADG g/day KleenGrow / control", 2, "right"], ["Intake g/head/day KleenGrow / control", 2, "right"], ["Methane cut %", 1, "right"], ["t CO2e", 1, "right"]]);
+        tableHeader([["Cohort", 2], ["Dates", 3], ["Days", 1, "right"], ["ADG g/day KleenGrow / control", 2, "right"], ["Intake g/head/day KleenGrow / control", 2, "right"], ["CH4 cut %", 1, "right"], ["t CO2e", 1, "right"]]);
         F.cohorts.forEach(function (c, i) {
           tableRow([
             ["Cohort " + c.cohort + (c.closed ? " (closed)" : " (current)"), 2],
@@ -826,13 +826,13 @@
             [fmt(mean(c.intakeSF)) + " / " + fmt(mean(c.intakeC)), 2, "right"],
             [c.co2eT > 0 && num(c.abate) ? Math.round(c.abate * 10) / 10 : "–", 1, "right", null, "0.0"],
             [c.co2eT > 0 ? Math.round(c.co2eT * 10) / 10 : "–", 1, "right", null, "0.0"]
-          ], { fill: i % 2 ? "F6F8FA" : null });
+          ], { fill: i % 2 ? "F6F8FA" : null, h: 30 });
         });
         tableRow([
           ["Whole farm", 2], [niceDate(F.start) + " to " + niceDate(F.end), 3], [F.cohorts.reduce(function (s, c) { return s + c.days; }, 0), 1, "right", null, "#,##0"],
           [num(F.adgSF) ? fmt(F.adgSF) + " / " + fmt(F.adgC) : "–", 2, "right"], [fmt(F.intakeSF) + " / " + fmt(F.intakeC), 2, "right"],
           [F.co2eT > 0 ? Math.round(F.abate * 10) / 10 : "–", 1, "right", null, "0.0"], [F.co2eT > 0 ? Math.round(F.co2eT * 10) / 10 : "–", 1, "right", null, "0.0"]
-        ], { bold: true, fill: C_TINT });
+        ], { bold: true, fill: C_TINT, h: 30 });
         row += 1;
 
         // Cost breakdown
@@ -840,7 +840,7 @@
         tableHeader([["Item", 4], ["Amount", 2, "right"], ["Basis", 6]]);
         F.costRows.forEach(function (r, i) { tableRow([[r[0], 4], [Math.round(r[1] * 100) / 100, 2, "right", null, "$#,##0"], [r[2], 6, null, C_MUTED]], { fill: i % 2 ? "F6F8FA" : null }); });
         tableRow([["Total since the farm began", 4], [Math.round(F.total * 100) / 100, 2, "right", null, "$#,##0"], ["Excludes staff wages and governance", 6, null, C_MUTED]], { bold: true, fill: C_TINT });
-        tableRow([["Cost per t CO2e", 4], [num(F.perT) ? Math.round(F.perT) : "–", 2, "right", null, "$#,##0"], [num(F.perT) ? "KleenGrow blocks " + (F.costSource === "invoices" ? "bought" : "fed") + " (" + money(F.kgBlockCost) + ") ÷ " + fmt(F.co2eT, 1) + " t CO2e" : "Shows once abatement is modelled", 6, null, C_MUTED]], { bold: true });
+        tableRow([["Cost per t CO2e", 4], [num(F.perT) ? Math.round(F.perT) : "–", 2, "right", null, "$#,##0"], [num(F.perT) ? "KleenGrow blocks " + (F.costSource === "invoices" ? "bought" : "fed") + " (" + money(F.kgBlockCost) + ") ÷ " + fmt(F.co2eT, 1) + " t CO2e" : "Shows once abatement is modelled", 6, null, C_MUTED]], { bold: true, h: 30 });
         row += 1;
 
         // How the figures are worked out
