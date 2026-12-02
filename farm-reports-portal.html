@@ -551,7 +551,9 @@
       function cohortCol(field) { return ["Cohort", function (r) { return cohortOf(r[field]); }, "n0", "Cohort number. Cohort 1 is the farm's first group of cattle; a later cohort starts when the mobs change."]; }
 
       // ---------- Chart images for the Dashboard ----------
-      var CHART_W = 640, CHART_H = 340, SCALE = 2;
+      // Charts sit full width on the Dashboard at their logical size, so a font of N px prints at
+      // N x 0.75 pt. 14 px is the smallest used: 10.5 pt on paper (Jono: text at least 10).
+      var CHART_W = 694, CHART_H = 310, SCALE = 3, CF = "Segoe UI, Verdana, sans-serif";
       function shortDate(key) { var p = key.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString("en-AU", { day: "numeric", month: "short" }); }
       function roll(vals, n) { return vals.map(function (_, i) { var w = vals.slice(Math.max(0, i - n + 1), i + 1).filter(num); return w.length ? w.reduce(function (s, x) { return s + x; }, 0) / w.length : null; }); }
       function chartImage(title, subtitle, cfg) {
@@ -561,18 +563,18 @@
         var white = { id: "white", beforeDraw: function (c) { var x = c.ctx; x.save(); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.restore(); } };
         var opts = cfg.options || {};
         opts.responsive = false; opts.animation = false; opts.devicePixelRatio = SCALE;
-        opts.layout = { padding: { left: 6, right: 14, top: 4, bottom: 4 } };
+        opts.layout = { padding: { left: 6, right: 20, top: 4, bottom: 4 } };
         opts.plugins = Object.assign({
-          title: { display: true, text: title, align: "start", color: "#041221", font: { family: "Segoe UI, Verdana, sans-serif", size: 15, weight: "bold" }, padding: { bottom: subtitle ? 2 : 10 } },
-          subtitle: { display: !!subtitle, text: subtitle || "", align: "start", color: "#5f6f7c", font: { family: "Segoe UI, Verdana, sans-serif", size: 11 }, padding: { bottom: 10 } },
-          legend: { position: "top", align: "end", labels: { boxWidth: 12, boxHeight: 12, color: "#1c2a38", font: { family: "Segoe UI, Verdana, sans-serif", size: 11 } } }
+          title: { display: true, text: title, align: "start", color: "#041221", font: { family: CF, size: 20, weight: "bold" }, padding: { bottom: subtitle ? 2 : 10 } },
+          subtitle: { display: !!subtitle, text: subtitle || "", align: "start", color: "#5f6f7c", font: { family: CF, size: 14 }, padding: { bottom: 10 } },
+          legend: { position: "top", align: "end", labels: { boxWidth: 14, boxHeight: 14, color: "#1c2a38", font: { family: CF, size: 14 } } }
         }, opts.plugins || {});
         ["x", "y", "y2"].forEach(function (k) {
           if (!opts.scales || !opts.scales[k]) return;
           var s = opts.scales[k];
-          s.ticks = Object.assign({ color: "#5f6f7c", font: { family: "Segoe UI, Verdana, sans-serif", size: 10 } }, s.ticks || {});
+          s.ticks = Object.assign({ color: "#4a5966", font: { family: CF, size: 14 } }, s.ticks || {});
           s.grid = Object.assign({ color: "#e8edf1" }, s.grid || {});
-          if (s.title) s.title = Object.assign({ display: true, color: "#5f6f7c", font: { family: "Segoe UI, Verdana, sans-serif", size: 10 } }, s.title);
+          if (s.title) s.title = Object.assign({ display: true, color: "#4a5966", font: { family: CF, size: 14 } }, s.title);
         });
         cfg.options = opts;
         cfg.plugins = (cfg.plugins || []).concat([white]);
@@ -586,13 +588,13 @@
         cv.width = CHART_W * SCALE; cv.height = CHART_H * SCALE;
         var x = cv.getContext("2d"); x.scale(SCALE, SCALE);
         x.fillStyle = "#fff"; x.fillRect(0, 0, CHART_W, CHART_H);
-        x.fillStyle = "#041221"; x.font = "bold 15px Segoe UI, Verdana, sans-serif"; x.fillText(title, 10, 24);
-        x.strokeStyle = "#dde4ea"; x.setLineDash([5, 4]); x.strokeRect(10, 44, CHART_W - 20, CHART_H - 56);
-        x.fillStyle = "#5f6f7c"; x.font = "13px Segoe UI, Verdana, sans-serif"; x.textAlign = "center";
+        x.fillStyle = "#041221"; x.font = "bold 20px " + CF; x.fillText(title, 10, 28);
+        x.strokeStyle = "#dde4ea"; x.setLineDash([5, 4]); x.strokeRect(10, 48, CHART_W - 20, CHART_H - 60);
+        x.fillStyle = "#5f6f7c"; x.font = "16px " + CF; x.textAlign = "center";
         var words = String(msg).split(" "), line = "", y = CHART_H / 2 + 4, lines = [];
         words.forEach(function (w) { if ((line + w).length > 70) { lines.push(line); line = ""; } line += w + " "; });
         lines.push(line);
-        lines.forEach(function (l, i) { x.fillText(l.trim(), CHART_W / 2, y + (i - (lines.length - 1) / 2) * 18); });
+        lines.forEach(function (l, i) { x.fillText(l.trim(), CHART_W / 2, y + (i - (lines.length - 1) / 2) * 22); });
         return cv.toDataURL("image/png");
       }
       var KG = "#3aa989", CT = "#1f3a52", AMB = "#c98a2e";
@@ -612,8 +614,8 @@
               { label: "KleenGrow", data: sf, backgroundColor: KG, borderRadius: 3, maxBarThickness: 56 },
               { label: "Control", data: ct, backgroundColor: CT, borderRadius: 3, maxBarThickness: 56 }] },
             options: { scales: { x: { grid: { display: false } }, y: { beginAtZero: true, title: { text: "g/day" } } } },
-            plugins: [{ id: "lbl", afterDatasetsDraw: function (c) { var x = c.ctx; x.save(); x.font = "bold 10px Segoe UI, Verdana, sans-serif"; x.fillStyle = "#1c2a38"; x.textAlign = "center";
-              c.data.datasets.forEach(function (d, i) { c.getDatasetMeta(i).data.forEach(function (b, j) { if (num(d.data[j])) x.fillText(fmt(d.data[j]), b.x, b.y - 4); }); }); x.restore(); } }]
+            plugins: [{ id: "lbl", afterDatasetsDraw: function (c) { var x = c.ctx; x.save(); x.font = "bold 14px " + CF; x.fillStyle = "#1c2a38"; x.textAlign = "center";
+              c.data.datasets.forEach(function (d, i) { c.getDatasetMeta(i).data.forEach(function (b, j) { if (num(d.data[j])) x.fillText(fmt(d.data[j]), b.x, b.y - 5); }); }); x.restore(); } }]
           }));
         } else charts.push(emptyImage("Average daily gain", F.adgNote || "No OptiWeigh growth figures yet."));
 
@@ -627,7 +629,7 @@
             data: { labels: lwKeys.map(shortDate), datasets: [
               { label: "KleenGrow", data: lwKeys.map(function (k) { return mean(lw[k].seafeed); }), borderColor: KG, backgroundColor: KG, borderWidth: 2, pointRadius: 0, spanGaps: 7 },
               { label: "Control", data: lwKeys.map(function (k) { return mean(lw[k].control); }), borderColor: CT, backgroundColor: CT, borderWidth: 2, pointRadius: 0, spanGaps: 7 }] },
-            options: { scales: { x: { ticks: { maxTicksLimit: 8, maxRotation: 0 }, grid: { display: false } }, y: { title: { text: "kg" } } } }
+            options: { scales: { x: { ticks: { maxTicksLimit: 9, maxRotation: 0 }, grid: { display: false } }, y: { title: { text: "kg" } } } }
           }));
         } else charts.push(emptyImage("Liveweight", "No OptiWeigh liveweights yet for this farm."));
 
@@ -644,7 +646,7 @@
               { label: "KleenGrow", data: sfI, borderColor: KG, backgroundColor: KG, borderWidth: 2, pointRadius: 0 },
               { label: "Control", data: ctI, borderColor: CT, backgroundColor: CT, borderWidth: 2, pointRadius: 0 },
               { label: "Target " + TARGET_G + " g", data: itKeys.map(function () { return TARGET_G; }), borderColor: AMB, borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0 }] },
-            options: { scales: { x: { ticks: { maxTicksLimit: 8, maxRotation: 0 }, grid: { display: false } }, y: { beginAtZero: true, suggestedMax: TARGET_G * 1.1, title: { text: "g/head/day" } } } }
+            options: { scales: { x: { ticks: { maxTicksLimit: 9, maxRotation: 0 }, grid: { display: false } }, y: { beginAtZero: true, suggestedMax: TARGET_G * 1.1, title: { text: "g/head/day" } } } }
           }));
         } else charts.push(emptyImage("Lick block intake", "No intake recorded yet."));
 
@@ -663,7 +665,7 @@
             type: "line",
             data: { labels: coKeys.map(shortDate), datasets: [
               { label: "t CO2e abated", data: coVals, borderColor: KG, backgroundColor: "rgba(58,169,137,0.18)", fill: true, borderWidth: 2, pointRadius: 0 }] },
-            options: { plugins: { legend: { display: false } }, scales: { x: { ticks: { maxTicksLimit: 8, maxRotation: 0 }, grid: { display: false } }, y: { beginAtZero: true, title: { text: "t CO2e" } } } }
+            options: { plugins: { legend: { display: false } }, scales: { x: { ticks: { maxTicksLimit: 9, maxRotation: 0 }, grid: { display: false } }, y: { beginAtZero: true, title: { text: "t CO2e" } } } }
           }));
         } else charts.push(emptyImage("Methane abated", "No modelled abatement yet. It needs OptiWeigh liveweights to work out dry matter intake."));
 
@@ -678,7 +680,7 @@
             data: { labels: abKeys.map(shortDate), datasets: [
               { label: "Methane cut %", data: roll(abKeys.map(function (k) { return mean(ab[k]); }), 7), borderColor: KG, backgroundColor: KG, borderWidth: 2, pointRadius: 0 },
               { label: "Whole-history average " + fmt(F.abate, 1) + "%", data: abKeys.map(function () { return F.abate; }), borderColor: CT, borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0 }] },
-            options: { scales: { x: { ticks: { maxTicksLimit: 8, maxRotation: 0 }, grid: { display: false } }, y: { beginAtZero: true, title: { text: "%" } } } }
+            options: { scales: { x: { ticks: { maxTicksLimit: 9, maxRotation: 0 }, grid: { display: false } }, y: { beginAtZero: true, title: { text: "%" } } } }
           }));
         } else charts.push(emptyImage("Methane cut", "No modelled abatement yet."));
 
@@ -687,9 +689,9 @@
         charts.push(chartImage("Cost to the Project", money(F.total) + " since " + niceDate(F.start) + (F.costSource === "invoices" ? ", ex GST, from invoices" : ", estimated"), {
           type: "bar",
           data: { labels: cr.map(function (r) { return r[0].replace(/ \(.*\)$/, ""); }), datasets: [
-            { label: "$", data: cr.map(function (r) { return Math.round(r[1]); }), backgroundColor: cr.map(function (r) { return /KleenGrow/.test(r[0]) ? KG : CT; }), borderRadius: 3, maxBarThickness: 26 }] },
+            { label: "$", data: cr.map(function (r) { return Math.round(r[1]); }), backgroundColor: cr.map(function (r) { return /KleenGrow/.test(r[0]) ? KG : CT; }), borderRadius: 3, maxBarThickness: 32 }] },
           options: { indexAxis: "y", plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { callback: function (v) { return "$" + fmt(v); } } }, y: { grid: { display: false } } } },
-          plugins: [{ id: "lbl", afterDatasetsDraw: function (c) { var x = c.ctx; x.save(); x.font = "bold 10px Segoe UI, Verdana, sans-serif"; x.fillStyle = "#1c2a38"; x.textBaseline = "middle";
+          plugins: [{ id: "lbl", afterDatasetsDraw: function (c) { var x = c.ctx; x.save(); x.font = "bold 14px " + CF; x.fillStyle = "#1c2a38"; x.textBaseline = "middle";
             c.getDatasetMeta(0).data.forEach(function (b, j) { x.fillText(money(c.data.datasets[0].data[j]), b.x + 5, b.y); }); x.restore(); } }]
         }));
         return charts;
@@ -700,16 +702,18 @@
         var ws = wb.addWorksheet("Dashboard", {
           views: [{ showGridLines: false, zoomScale: 100 }],
           pageSetup: { paperSize: 9, orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 } },
-          headerFooter: { oddFooter: "&L&8" + F.farm + " · LEL Project · Internal use only&R&8Page &P of &N" }
+          headerFooter: { oddFooter: "&L&10" + F.farm + " · LEL Project · Internal use only&R&10Page &P of &N" }
         });
-        var NC = 12, COLW = 12.5;
+        // 12 columns sized so the sheet is as wide as an A4 page between margins (about 700 px).
+        // It then prints at 100%, so every font size below is the size on paper.
+        var NC = 12, COLW = 7.6;
         ws.columns = Array.apply(null, Array(NC)).map(function () { return { width: COLW }; });
         var colPx = COLW * 7 + 5, fullPx = colPx * NC;
         var row = 1;
         function merge(r1, c1, r2, c2) { ws.mergeCells(r1, c1, r2, c2); return ws.getCell(r1, c1); }
 
         // Title banner
-        ws.getRow(1).height = 36; ws.getRow(2).height = 20; ws.getRow(3).height = 8;
+        ws.getRow(1).height = 36; ws.getRow(2).height = 22; ws.getRow(3).height = 8;
         for (var c = 1; c <= NC; c++) { ws.getCell(1, c).fill = fill(C_NAVY); ws.getCell(2, c).fill = fill(C_NAVY); ws.getCell(3, c).fill = fill(C_MINT_L); }
         var t = merge(1, 1, 1, NC);
         t.value = F.farm + ": Project results";
@@ -717,12 +721,14 @@
         t.alignment = { vertical: "middle", indent: 1 };
         var st = merge(2, 1, 2, NC);
         st.value = "Tasmanian Low Emissions Livestock Project  ·  " + [F.region, F.cohorts.length + (F.cohorts.length === 1 ? " cohort" : " cohorts"), niceDate(F.start) + " to " + niceDate(F.end)].filter(Boolean).join("  ·  ");
-        st.font = { name: FONT, size: 10.5, color: { argb: "FFBFE9DC" } };
-        st.alignment = { vertical: "top", indent: 1 };
+        st.font = { name: FONT, size: 10, color: { argb: "FFBFE9DC" } };
+        st.alignment = { vertical: "top", indent: 1, shrinkToFit: true };
         ws.getRow(4).height = 8;
         var note = merge(5, 1, 5, NC);
         note.value = "All cohorts included. Data downloaded " + new Date().toLocaleString("en-AU", { timeZone: HOBART, day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" }) + ". Internal use only, not for external distribution.";
-        note.font = { name: FONT, size: 9, italic: true, color: { argb: "FF" + C_MUTED } };
+        note.font = { name: FONT, size: 10, italic: true, color: { argb: "FF" + C_MUTED } };
+        note.alignment = { vertical: "top", wrapText: true };
+        ws.getRow(5).height = 28;
         ws.getRow(6).height = 8;
         row = 7;
 
@@ -739,7 +745,7 @@
           { k: "COST TO THE PROJECT", v: money(F.total),
             s: (num(F.perT) ? money(F.perT) + " per t CO2e (KleenGrow blocks)" : "Cost per t CO2e once abatement is modelled") + (F.costSource === "invoices" ? " · ex GST" : " · estimate"), col: C_NAVY }
         ];
-        ws.getRow(row).height = 20; ws.getRow(row + 1).height = 34; ws.getRow(row + 2).height = 32;
+        ws.getRow(row).height = 20; ws.getRow(row + 1).height = 30; ws.getRow(row + 2).height = 56;
         tiles.forEach(function (tl, i) {
           var c1 = i * 3 + 1, c2 = c1 + 2;
           for (var r = row; r <= row + 2; r++) for (var cc = c1; cc <= c2; cc++) {
@@ -751,23 +757,21 @@
               right: cc === c2 ? { style: "thin", color: { argb: "FFFFFFFF" } } : undefined
             };
           }
-          var a = merge(row, c1, row, c2); a.value = tl.k; a.font = { name: FONT, size: 8.5, bold: true, color: { argb: "FF" + C_MUTED } }; a.alignment = { vertical: "bottom", indent: 1 };
-          var b = merge(row + 1, c1, row + 1, c2); b.value = tl.v; b.font = { name: FONT_D, size: 20, bold: true, color: { argb: "FF" + tl.col } }; b.alignment = { vertical: "middle", indent: 1 };
-          var d = merge(row + 2, c1, row + 2, c2); d.value = tl.s; d.font = { name: FONT, size: 8.5, color: { argb: "FF1C2A38" } }; d.alignment = { vertical: "top", wrapText: true, indent: 1 };
+          var a = merge(row, c1, row, c2); a.value = tl.k; a.font = { name: FONT, size: 10, bold: true, color: { argb: "FF" + C_MUTED } }; a.alignment = { vertical: "bottom", indent: 1 };
+          var b = merge(row + 1, c1, row + 1, c2); b.value = tl.v; b.font = { name: FONT_D, size: 18, bold: true, color: { argb: "FF" + tl.col } }; b.alignment = { vertical: "middle", indent: 1 };
+          var d = merge(row + 2, c1, row + 2, c2); d.value = tl.s; d.font = { name: FONT, size: 10, color: { argb: "FF1C2A38" } }; d.alignment = { vertical: "top", wrapText: true, indent: 1 };
         });
         row += 4;
 
-        // Charts: 2 per row, 6 columns each
+        // Charts: one per row, full width, two to a printed page (page breaks after the 2nd and 4th)
         var imgs = dashboardCharts(F, ow);
-        var imgW = colPx * 6 - 8, imgH = Math.round(imgW * CHART_H / CHART_W), rowPx = 20, rowsPerChart = Math.ceil(imgH / rowPx) + 1;
-        for (var i = 0; i < imgs.length; i += 2) {
+        var imgW = CHART_W, imgH = CHART_H, rowPx = 20, rowsPerChart = Math.ceil(imgH / rowPx) + 1;
+        for (var i = 0; i < imgs.length; i++) {
           for (var r2 = row; r2 < row + rowsPerChart; r2++) ws.getRow(r2).height = rowPx * 0.75;
-          [0, 1].forEach(function (j) {
-            if (!imgs[i + j]) return;
-            var id = wb.addImage({ base64: imgs[i + j], extension: "png" });
-            ws.addImage(id, { tl: { col: j * 6 + (j ? 0.05 : 0), row: row - 1 + 0.2 }, ext: { width: imgW, height: imgH }, editAs: "oneCell" });
-          });
+          var id = wb.addImage({ base64: imgs[i], extension: "png" });
+          ws.addImage(id, { tl: { col: 0.1, row: row - 1 + 0.3 }, ext: { width: imgW, height: imgH }, editAs: "oneCell" });
           row += rowsPerChart;
+          if (i === 1 || i === 3) ws.getRow(row - 1).addPageBreak();
         }
         row += 1;
 
@@ -781,12 +785,12 @@
           row += 1;
         }
         function tableHeader(spans) {
-          ws.getRow(row).height = 30;
+          ws.getRow(row).height = 44;
           var c = 1;
           spans.forEach(function (sp) {
             var cell = merge(row, c, row, c + sp[1] - 1); cell.value = sp[0];
             for (var k = c; k < c + sp[1]; k++) ws.getCell(row, k).fill = fill(C_NAVY);
-            cell.font = { name: FONT, size: 9, bold: true, color: { argb: "FFFFFFFF" } };
+            cell.font = { name: FONT, size: 10, bold: true, color: { argb: "FFFFFFFF" } };
             cell.alignment = { vertical: "middle", horizontal: sp[2] || "left", wrapText: true, indent: 1 };
             c += sp[1];
           });
@@ -794,12 +798,12 @@
         }
         function tableRow(spans, opts) {
           opts = opts || {};
-          ws.getRow(row).height = opts.h || 18;
+          ws.getRow(row).height = opts.h || 22;
           var c = 1;
           spans.forEach(function (sp) {
             var cell = merge(row, c, row, c + sp[1] - 1); cell.value = sp[0];
             for (var k = c; k < c + sp[1]; k++) { var x = ws.getCell(row, k); x.border = { bottom: { style: "thin", color: { argb: "FF" + C_LINE } } }; if (opts.fill) x.fill = fill(opts.fill); }
-            cell.font = { name: FONT, size: 9.5, bold: !!opts.bold, color: { argb: "FF" + (sp[3] || "1C2A38") } };
+            cell.font = { name: FONT, size: 10, bold: !!opts.bold, color: { argb: "FF" + (sp[3] || "1C2A38") } };
             cell.alignment = { vertical: "middle", horizontal: sp[2] || "left", wrapText: true, indent: 1 };
             if (sp[4]) cell.numFmt = sp[4];
             c += sp[1];
@@ -807,12 +811,12 @@
           row += 1;
         }
 
-        // Tables start on page 2, so page 1 holds the headline figures and charts
+        // Tables start on a new page after the charts
         ws.getRow(row - 1).addPageBreak();
 
-        // By cohort
+        // By cohort (starts page 4, after the charts)
         section("Results by cohort");
-        tableHeader([["Cohort", 2], ["Dates", 3], ["Days", 1, "right"], ["ADG KleenGrow / control g/day", 2, "right"], ["Intake KleenGrow / control g", 2, "right"], ["Methane cut %", 1, "right"], ["t CO2e", 1, "right"]]);
+        tableHeader([["Cohort", 2], ["Dates", 3], ["Days", 1, "right"], ["ADG g/day KleenGrow / control", 2, "right"], ["Intake g/head/day KleenGrow / control", 2, "right"], ["Methane cut %", 1, "right"], ["t CO2e", 1, "right"]]);
         F.cohorts.forEach(function (c, i) {
           tableRow([
             ["Cohort " + c.cohort + (c.closed ? " (closed)" : " (current)"), 2],
@@ -848,9 +852,9 @@
           "Cost: " + (F.costSource === "invoices" ? "every invoice line for this farm (LEL_Farm_Costs), ex GST: OptiWeigh units and freight, data charges, blocks bought, block freight and lab tests." : "estimated from blocks fed and the Project's budget costings.") + " Cost per t CO2e uses KleenGrow blocks only.",
           "Full daily data for every figure is in the other sheets of this workbook. The Column guide sheet explains each column."
         ].forEach(function (txt) {
-          ws.getRow(row).height = 30;
+          ws.getRow(row).height = Math.ceil(txt.length / 100) * 14 + 8;
           var cl = merge(row, 1, row, NC); cl.value = txt;
-          cl.font = { name: FONT, size: 9, color: { argb: "FF" + C_MUTED } }; cl.alignment = { wrapText: true, vertical: "top" };
+          cl.font = { name: FONT, size: 10, color: { argb: "FF" + C_MUTED } }; cl.alignment = { wrapText: true, vertical: "top" };
           row += 1;
         });
         ws.pageSetup.printArea = "A1:L" + (row - 1);
