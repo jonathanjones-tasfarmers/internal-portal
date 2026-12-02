@@ -615,7 +615,7 @@
             data: { labels: labels, datasets: [
               { label: "KleenGrow", data: sf, backgroundColor: KG, borderRadius: 3, maxBarThickness: 56 },
               { label: "Control", data: ct, backgroundColor: CT, borderRadius: 3, maxBarThickness: 56 }] },
-            options: { scales: { x: { grid: { display: false } }, y: { beginAtZero: true, title: { text: "g/day" } } } },
+            options: { scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grace: "8%", title: { text: "g/day" } } } },
             plugins: [{ id: "lbl", afterDatasetsDraw: function (c) { var x = c.ctx; x.save(); x.font = "bold 14px " + CF; x.fillStyle = "#1c2a38"; x.textAlign = "center";
               c.data.datasets.forEach(function (d, i) { c.getDatasetMeta(i).data.forEach(function (b, j) { if (num(d.data[j])) x.fillText(fmt(d.data[j]), b.x, b.y - 5); }); }); x.restore(); } }]
           }));
@@ -692,7 +692,7 @@
           type: "bar",
           data: { labels: cr.map(function (r) { return r[0].replace(/ \(.*\)$/, ""); }), datasets: [
             { label: "$", data: cr.map(function (r) { return Math.round(r[1]); }), backgroundColor: cr.map(function (r) { return /KleenGrow/.test(r[0]) ? KG : CT; }), borderRadius: 3, maxBarThickness: 32 }] },
-          options: { indexAxis: "y", plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { callback: function (v) { return "$" + fmt(v); } } }, y: { grid: { display: false } } } },
+          options: { indexAxis: "y", plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, grace: "14%", ticks: { callback: function (v) { return "$" + fmt(v); } } }, y: { grid: { display: false } } } },
           plugins: [{ id: "lbl", afterDatasetsDraw: function (c) { var x = c.ctx; x.save(); x.font = "bold 14px " + CF; x.fillStyle = "#1c2a38"; x.textBaseline = "middle";
             c.getDatasetMeta(0).data.forEach(function (b, j) { x.fillText(money(c.data.datasets[0].data[j]), b.x + 5, b.y); }); x.restore(); } }]
         }));
