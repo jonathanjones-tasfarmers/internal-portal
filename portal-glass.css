@@ -1,0 +1,113 @@
+/* ============================================================
+   LEL Staff Portal: Glass look (added 2026-12-03, Jono chose
+   "Concept B, Glass, softer background" on 2 Dec 2026).
+   Loaded LAST on every Staff Portal page, after the page's own
+   <style> and portal-common.css, so it only restyles: no data,
+   no layout logic. Remove this one <link> from a page to get the
+   old look back.
+   - Soft mint/navy colour washes behind everything (light only:
+     Hub iframes render light even in OS dark mode).
+   - Cards become frosted glass: translucent white, blur, a white
+     hairline edge and a soft shadow, no coloured top stripes.
+   - The first KPI tile in a page's top snapshot becomes the dark
+     navy "feature" tile, as on the LEL Finance site.
+   ============================================================ */
+
+:root {
+  --surface-page: transparent;
+  --surface-card: rgba(255, 255, 255, 0.5);
+  --surface-sunken: rgba(255, 255, 255, 0.42);
+  --border-subtle: rgba(255, 255, 255, 0.78);
+  --border-default: rgba(13, 27, 42, 0.14);
+  --radius-lg: 20px;
+  --radius-md: 14px;
+  --shadow-sm: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 8px 28px rgba(4, 18, 33, 0.07);
+  --glass-blur: blur(22px) saturate(180%);
+  --glass-line: rgba(13, 27, 42, 0.08);
+}
+
+html {
+  min-height: 100%;
+  background:
+    radial-gradient(50% 50% at 6% 4%, rgba(58, 169, 137, 0.24), transparent 72%),
+    radial-gradient(50% 55% at 96% 8%, rgba(31, 58, 82, 0.13), transparent 72%),
+    radial-gradient(55% 50% at 40% 55%, rgba(143, 214, 191, 0.22), transparent 72%),
+    radial-gradient(55% 55% at 90% 90%, rgba(58, 169, 137, 0.18), transparent 72%),
+    radial-gradient(50% 45% at 5% 95%, rgba(31, 58, 82, 0.09), transparent 72%),
+    linear-gradient(180deg, #eef3f6, #e8eff3) !important;
+}
+body { background: transparent !important; }
+
+/* Glass cards (every page's card classes) */
+.sp-farm-card, .sp-roadmap-card, .sp-alert-banner, .sp-chain-card, .sp-next-card, .sp-standing-card,
+.fd-card, .fd-newfarm-panel, .or-kpi-card, .or-quarter-card, .or-pipeline-card, .or-plan-card,
+.lbp-farm-card, .lbp-card, .lbp-next, .lbp-kpi-card,
+.wd-kpi-card, .wd-card, .wd-leaderboard-list, .wd-ow-card,
+.mt-kpi-card, .mt-card, .mt-leaderboard-list,
+.ag-kpi, .ag-card, .ag-est, .ag-table-wrap, .ag-msg,
+.roi-card, .roi-monthly-table, .roi-summary-item, .fr-farm, .lp-card, details.lp-fold:not(.lp-fold-inline) {
+  background: rgba(255, 255, 255, 0.5) !important;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid rgba(255, 255, 255, 0.78) !important;
+  border-radius: var(--radius-lg) !important;
+  box-shadow: var(--shadow-sm) !important;
+}
+/* Keep a warning edge where a card uses one to flag something */
+.sp-alert-banner, .sp-next-card { border-left: 4px solid var(--tf-warning, #c98a2e) !important; }
+.lbp-next { border-left: 4px solid var(--tf-danger, #c0392b) !important; }
+.sp-standing-card { border-left: 4px solid var(--tf-slate-400, #8a99a6) !important; }
+.roi-monthly-table { border-collapse: separate; border-spacing: 0; overflow: hidden; }
+
+/* Panels inside cards: lighter glass, no blur (already behind glass) */
+.sp-supply-col, .lbp-panel, .wd-weight-row, .roi-results, .mt-method-panel, .ag-method, .ag-est-verdict,
+.fd-inline-form, .roi-inline-form, .lbp-order-form {
+  background: rgba(255, 255, 255, 0.55) !important;
+  border: 1px solid rgba(255, 255, 255, 0.85) !important;
+  border-radius: var(--radius-md) !important;
+}
+/* Placeholder cards ("pending", "add a farm") stay quiet */
+.sp-farm-card.pending, .fd-card-empty {
+  background: rgba(255, 255, 255, 0.28) !important;
+  border: 1px dashed rgba(13, 27, 42, 0.18) !important;
+  box-shadow: none !important;
+}
+
+/* Lines inside glass: faint navy instead of white hairlines */
+table th, table td, .lp-table th, .lp-table td, details.lp-fold.lp-fold-inline { border-color: var(--glass-line) !important; }
+.lp-title, .wd-hero, .mt-hero, .lbp-hero, .fd-hero, .roi-hero, .fr-hero, .ag-hero, .or-hero, .sp-hero { border-bottom-color: transparent !important; }
+.lp-cohort { border-color: var(--glass-line); background: rgba(255, 255, 255, 0.5); }
+.lp-cohort.closed { background: rgba(13, 27, 42, 0.05); }
+.ag-table th { background: rgba(238, 243, 246, 0.92) !important; }
+
+/* Pill-like buttons and inputs: white glass */
+.sp-ask-btn, .fd-add-btn, .lbp-order-btn, .roi-toggle-btn, .ag-btn.secondary, .fr-pill[aria-pressed="false"], .ag-select, .ag-input {
+  background: rgba(255, 255, 255, 0.65) !important;
+  border-color: rgba(255, 255, 255, 0.9) !important;
+  box-shadow: 0 2px 8px rgba(4, 18, 33, 0.06);
+}
+/* The Ask panel slides over the page: keep it solid so text stays sharp */
+.sp-ask-panel { background: #f7fafc !important; }
+
+/* Dark feature tile: the first KPI on each page */
+.wd-kpi-card:first-child, .mt-kpi-card:first-child, .or-kpi-card:first-child {
+  background: linear-gradient(160deg, rgba(12, 34, 54, 0.82), rgba(4, 18, 33, 0.9)) !important;
+  border: 1px solid rgba(143, 214, 191, 0.35) !important;
+  box-shadow: 0 10px 30px rgba(4, 18, 33, 0.22) !important;
+  --text-heading: #ffffff;
+  --text-body: #e8eef4;
+  --text-muted: #a9b8c4;
+  color: #e8eef4;
+}
+.wd-kpi-card:first-child *, .mt-kpi-card:first-child *, .or-kpi-card:first-child * { border-color: rgba(255, 255, 255, 0.12); }
+/* Red and green read poorly on navy: use the light tints the finance site uses */
+:is(.wd-kpi-card, .mt-kpi-card, .or-kpi-card):first-child :is([class*="bad"], [class*="behind"], [class*="neg"], [class*="danger"]) { color: #ff8a7a !important; }
+:is(.wd-kpi-card, .mt-kpi-card, .or-kpi-card):first-child :is([class*="good"], [class*="ahead"], [class*="pos"]) { color: #8fd6bf !important; }
+
+@media print {
+  html { background: #fff !important; }
+  .sp-farm-card, .fd-card, .lbp-farm-card, .lbp-card, .wd-card, .wd-kpi-card, .mt-card, .mt-kpi-card, .ag-card, .ag-kpi, .roi-card, .fr-farm, .lp-card {
+    background: #fff !important; box-shadow: none !important; border: 1px solid #dde4ea !important;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+}
