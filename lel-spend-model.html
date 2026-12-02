@@ -39,9 +39,9 @@
     <section class="c s12">
       <div class="levers">
         <div class="lever">
-          <div class="lab">Block intake <span class="info" tabindex="0" data-tip="How much of the full 150 g a day dose each animal eats. Measured on farm to 30 Oct 2026: about 32%. The Agreed Budget assumes 100%.">i</span></div>
+          <div class="lab">Block intake <span class="info" tabindex="0" data-tip="How much of the full 150 g a day dose each animal eats. Measured on farm to 30 Oct 2026: about 32%. The Agreed Budget assumes 100%. The slider goes to 200% as an exercise only.">i</span></div>
           <div class="v tab" id="lv-intake">–</div>
-          <input type="range" id="in-intake" min="10" max="100" step="1" />
+          <input type="range" id="in-intake" min="10" max="200" step="1" />
           <div class="h" id="lh-intake"></div>
         </div>
         <div class="lever">
@@ -251,7 +251,7 @@
     // lever read-outs
     var peakC = Math.max.apply(null, r.hc), peakS = Math.max.apply(null, r.hs);
     set("lv-intake", P.intakePct + "% <span class='small muted'>of full dose</span>");
-    set("lh-intake", "Measured " + F.ACTUAL_INTAKE_PCT + "%. Budget assumes 100%.");
+    set("lh-intake", P.intakePct > 100 ? "<span class='warn'>Above the full dose: an exercise only, not a feeding plan.</span>" : "Measured " + F.ACTUAL_INTAKE_PCT + "%. Budget assumes 100%.");
     set("lv-head", P.headScale + "% <span class='small muted'>of roadmap</span>");
     set("lh-head", "Peak " + F.int(peakC) + " cattle" + (peakS ? " and " + F.int(peakS) + " sheep" : "") + " on SeaFeed");
     set("lv-partner", P.partnersOn === false ? "Off" : money(r.partnerTotal));
