@@ -624,8 +624,8 @@
           charts.push(chartImage("Liveweight", "Mob average, 14-day rolling, kg", {
             type: "line",
             data: { labels: lwKeys.map(shortDate), datasets: [
-              { label: "KleenGrow", data: lwKeys.map(function (k) { return mean(lw[k].seafeed); }), borderColor: KG, backgroundColor: KG, borderWidth: 2, pointRadius: 0, spanGaps: false },
-              { label: "Control", data: lwKeys.map(function (k) { return mean(lw[k].control); }), borderColor: CT, backgroundColor: CT, borderWidth: 2, pointRadius: 0, spanGaps: false }] },
+              { label: "KleenGrow", data: lwKeys.map(function (k) { return mean(lw[k].seafeed); }), borderColor: KG, backgroundColor: KG, borderWidth: 2, pointRadius: 0, spanGaps: 7 },
+              { label: "Control", data: lwKeys.map(function (k) { return mean(lw[k].control); }), borderColor: CT, backgroundColor: CT, borderWidth: 2, pointRadius: 0, spanGaps: 7 }] },
             options: { scales: { x: { ticks: { maxTicksLimit: 8, maxRotation: 0 }, grid: { display: false } }, y: { title: { text: "kg" } } } }
           }));
         } else charts.push(emptyImage("Liveweight", "No OptiWeigh liveweights yet for this farm."));
@@ -786,7 +786,7 @@
             var cell = merge(row, c, row, c + sp[1] - 1); cell.value = sp[0];
             for (var k = c; k < c + sp[1]; k++) ws.getCell(row, k).fill = fill(C_NAVY);
             cell.font = { name: FONT, size: 9, bold: true, color: { argb: "FFFFFFFF" } };
-            cell.alignment = { vertical: "middle", horizontal: sp[2] || "left", wrapText: true, indent: sp[2] ? 0 : 1 };
+            cell.alignment = { vertical: "middle", horizontal: sp[2] || "left", wrapText: true, indent: 1 };
             c += sp[1];
           });
           row += 1;
@@ -799,12 +799,15 @@
             var cell = merge(row, c, row, c + sp[1] - 1); cell.value = sp[0];
             for (var k = c; k < c + sp[1]; k++) { var x = ws.getCell(row, k); x.border = { bottom: { style: "thin", color: { argb: "FF" + C_LINE } } }; if (opts.fill) x.fill = fill(opts.fill); }
             cell.font = { name: FONT, size: 9.5, bold: !!opts.bold, color: { argb: "FF" + (sp[3] || "1C2A38") } };
-            cell.alignment = { vertical: "middle", horizontal: sp[2] || "left", wrapText: true, indent: sp[2] === "right" ? 0 : 1 };
+            cell.alignment = { vertical: "middle", horizontal: sp[2] || "left", wrapText: true, indent: 1 };
             if (sp[4]) cell.numFmt = sp[4];
             c += sp[1];
           });
           row += 1;
         }
+
+        // Tables start on page 2, so page 1 holds the headline figures and charts
+        ws.getRow(row - 1).addPageBreak();
 
         // By cohort
         section("Results by cohort");
