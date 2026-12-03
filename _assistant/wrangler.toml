@@ -17,5 +17,5 @@ MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 [ai]
 binding = "AI"
 
-# Secrets, set once in Cloudflare (Workers > lel-staff-assistant > Settings > Variables and Secrets):
-# STAFF_CODE and GEMINI_API_KEY. Never put either in this file, GitHub or the page.
+# Secret, set once in Cloudflare (Workers > lel-staff-assistant > Settings > Variables and Secrets):
+# GEMINI_API_KEY. Never put it in this file, GitHub or the page. (No staff access code since 3 Dec 2026.)

@@ -6,7 +6,7 @@ import { buildSnapshot, closedFarms } from "../src/data.js";
 const DAY = 86400000;
 const NOW = Date.UTC(2026, 10, 24, 5, 0);   // 24 Nov 2026, 4 pm Hobart
 const ORIGIN = "https://jonathanjones-tasfarmers.github.io";
-const ENV = { ALLOWED_ORIGINS: ORIGIN, STAFF_CODE: "lel-staff" };
+const ENV = { ALLOWED_ORIGINS: ORIGIN };
 
 const em = (farm, t, daysAgo, extra = {}) => ({
   farm_name: farm, treatment: t, record_date: NOW - daysAgo * DAY, abatement_rate: t === "seafeed" ? 6.8 : 0,
@@ -90,7 +90,7 @@ test("snapshot: open and closed cohorts, attention flags, dates", () => {
 
 test("chat: answers with the snapshot in the system prompt and the right request shape", async () => {
   const ai = fakeAI();
-  const res = await worker.fetch(post({ code: "lel-staff", messages: [{ role: "user", content: "How is Eastbourne going?" }] }),
+  const res = await worker.fetch(post({ messages: [{ role: "user", content: "How is Eastbourne going?" }] }),
     ENV, {}, { fetch: fakeFetch, ai, now: NOW });
   assert.equal(res.status, 200);
   assert.equal(res.headers.get("Access-Control-Allow-Origin"), ORIGIN);
@@ -109,17 +109,17 @@ test("chat: answers with the snapshot in the system prompt and the right request
 
 test("chat: snapshot is reused within 30 minutes", async () => {
   const ai = fakeAI();
-  const ask = () => worker.fetch(post({ code: "lel-staff", messages: [{ role: "user", content: "hi" }] }), ENV, {}, { fetch: fakeFetch, ai, now: NOW });
+  const ask = () => worker.fetch(post({ messages: [{ role: "user", content: "hi" }] }), ENV, {}, { fetch: fakeFetch, ai, now: NOW });
   await ask(); await ask();
   assert.equal(urls.length, 7);
 });
 
-test("chat: wrong code, wrong origin, empty question, used-up allowance", async () => {
+test("chat: no access code needed; wrong origin, empty question, used-up allowance", async () => {
   const deps = { fetch: fakeFetch, ai: fakeAI(), now: NOW };
-  assert.equal((await worker.fetch(post({ code: "nope", messages: [{ role: "user", content: "x" }] }), ENV, {}, deps)).status, 401);
-  assert.equal((await worker.fetch(post({ code: "lel-staff", messages: [{ role: "user", content: "x" }] }, "https://evil.example"), ENV, {}, deps)).status, 403);
-  assert.equal((await worker.fetch(post({ code: "lel-staff", messages: [] }), ENV, {}, deps)).status, 400);
-  const spent = await worker.fetch(post({ code: "lel-staff", messages: [{ role: "user", content: "x" }] }), ENV, {},
+  assert.equal((await worker.fetch(post({ messages: [{ role: "user", content: "x" }] }), ENV, {}, deps)).status, 200);
+  assert.equal((await worker.fetch(post({ messages: [{ role: "user", content: "x" }] }, "https://evil.example"), ENV, {}, deps)).status, 403);
+  assert.equal((await worker.fetch(post({ messages: [] }), ENV, {}, deps)).status, 400);
+  const spent = await worker.fetch(post({ messages: [{ role: "user", content: "x" }] }), ENV, {},
     { ...deps, ai: fakeAI(new Error("4006: you have used up your daily free allocation of 10,000 neurons")) });
   assert.equal(spent.status, 502);
   assert.match((await spent.json()).error, /free limit/);
@@ -127,7 +127,7 @@ test("chat: wrong code, wrong origin, empty question, used-up allowance", async 
 
 test("chat: a broken data layer gives a friendly error, not a crash", async () => {
   const badFetch = async () => new Response(JSON.stringify({ error: { message: "Invalid query" } }));
-  const res = await worker.fetch(post({ code: "lel-staff", messages: [{ role: "user", content: "x" }] }), ENV, {},
+  const res = await worker.fetch(post({ messages: [{ role: "user", content: "x" }] }), ENV, {},
     { fetch: badFetch, ai: fakeAI(), now: NOW });
   assert.equal(res.status, 502);
   assert.match((await res.json()).error, /couldn't read the Project data/);
@@ -161,7 +161,7 @@ const GENV = { ...ENV, GEMINI_API_KEY: "test-key" };
 test("gemini: used when the key is set, with the key in a header and the right request shape", async () => {
   const g = geminiFetch(GEMINI_OK);
   const ai = fakeAI();
-  const res = await worker.fetch(post({ code: "lel-staff", messages: [
+  const res = await worker.fetch(post({ messages: [
     { role: "user", content: "How is Eastbourne going?" }, { role: "assistant", content: "Fine." }, { role: "user", content: "And Bowood?" },
   ] }), GENV, {}, { fetch: g.fn, ai, now: NOW });
   assert.equal(res.status, 200);
@@ -180,7 +180,7 @@ test("gemini: used when the key is set, with the key in a header and the right r
 
 test("gemini: GEMINI_MODEL var overrides the default model", async () => {
   const g = geminiFetch(GEMINI_OK);
-  await worker.fetch(post({ code: "lel-staff", messages: [{ role: "user", content: "x" }] }), { ...GENV, GEMINI_MODEL: "gemini-other" }, {},
+  await worker.fetch(post({ messages: [{ role: "user", content: "x" }] }), { ...GENV, GEMINI_MODEL: "gemini-other" }, {},
     { fetch: g.fn, ai: fakeAI(), now: NOW });
   assert.match(g.calls[0].url, /models\/gemini-other:generateContent$/);
 });
@@ -189,7 +189,7 @@ test("gemini: free limit, network error or empty answer falls back to Workers AI
   for (const bad of [429, 400, new Error("network down"), { candidates: [{ content: { parts: [] }, finishReason: "SAFETY" }] }]) {
     _resetForTests();
     const ai = fakeAI();
-    const res = await worker.fetch(post({ code: "lel-staff", messages: [{ role: "user", content: "x" }] }), GENV, {},
+    const res = await worker.fetch(post({ messages: [{ role: "user", content: "x" }] }), GENV, {},
       { fetch: geminiFetch(bad).fn, ai, now: NOW });
     assert.equal(res.status, 200);
     assert.match((await res.json()).answer, /6\.8% \(modelled\)/);
@@ -200,7 +200,7 @@ test("gemini: free limit, network error or empty answer falls back to Workers AI
 test("gemini: not called without a key; health says which engine is in use", async () => {
   const g = geminiFetch(GEMINI_OK);
   const ai = fakeAI();
-  await worker.fetch(post({ code: "lel-staff", messages: [{ role: "user", content: "x" }] }), ENV, {}, { fetch: g.fn, ai, now: NOW });
+  await worker.fetch(post({ messages: [{ role: "user", content: "x" }] }), ENV, {}, { fetch: g.fn, ai, now: NOW });
   assert.equal(g.calls.length, 0);
   assert.equal(ai.calls.length, 1);
   const health = (env) => worker.fetch(new Request("https://assistant.example/health", { headers: { Origin: ORIGIN } }), env, {}, { fetch: fakeFetch, now: NOW });
