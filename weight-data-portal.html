@@ -332,7 +332,7 @@
 
 <div class="lp-title">
   <h1>Weights</h1>
-  <p>KleenGrow vs Control weight gain from OptiWeigh. The 90-day figure is the headline across the portal. Shorter windows, weather and closed cohorts are in the folds.</p>
+  <p>KleenGrow vs Control weight gain from OptiWeigh. The headline is the whole-Project ADG difference, the same figure as the public website. Farm cards use each farm&rsquo;s 90-day figure. Shorter windows, weather and closed cohorts are in the folds.</p>
 </div>
 
 <div class="wd-page">
@@ -374,7 +374,7 @@
 
   <details class="lp-fold lp-method"><summary>How this is calculated</summary><div class="lp-fold-body">
     <p>KleenGrow&trade; is the Sea Forest product in the lick blocks. The Grant Deed and earlier reports call it SeaFeed&trade;; both names mean the same product. The data layers still label it &ldquo;seafeed&rdquo;.</p>
-    <p>The percentage is KleenGrow minus Control over Control, from OptiWeigh&rsquo;s own average daily gain for each mob. A figure needs at least 10 animals and 7 days of data per mob. The 90-day figure is the headline on every page. A farm without enough data for 90 days uses its 30-day figure, then its 14-day figure. The program-wide row only uses 30 days or more. The 14, 30, 90 and 180-day windows match OptiWeigh&rsquo;s own interface and start on 2 Oct 2026.</p>
+    <p>The percentage is KleenGrow minus Control over Control, from OptiWeigh&rsquo;s own average daily gain for each mob. A figure needs at least 10 animals and 7 days of data per mob. The headline at the top is the whole-Project ADG difference: each group&rsquo;s weight gain from its cohort&rsquo;s shared start, divided by days, with cohorts combined by animal count. It is the same figure as the public website&rsquo;s data card. Farm cards and the leaderboard use each farm&rsquo;s 90-day figure. A farm without enough data for 90 days uses its 30-day figure, then its 14-day figure. The program-wide row only uses 30 days or more. The 14, 30, 90 and 180-day windows match OptiWeigh&rsquo;s own interface and start on 2 Oct 2026.</p>
     <p>Gain since start on each card comes from LEL_Economics_Data and covers the days since the farm&rsquo;s comparison start, so it can differ from the OptiWeigh windows.</p>
     <p>Block cost per kg gain divides block cost by OptiWeigh weight gain over the same period.</p>
     <p>&ldquo;Is the difference real?&rdquo; uses OptiWeigh&rsquo;s 14-day rolling gain for each mob with its 95% range. Where the two ranges overlap, the true averages could be the same, so the mobs can&rsquo;t be told apart on that day. The count covers every day both mobs have a range in this cohort.</p>
@@ -775,20 +775,16 @@
   // request.
   // ------------------------------------------------------------
   function renderKpis(aggEcon, farmCount){
-    // Headline ADG advantage: OptiWeigh's trial-wide 14-day figure when available
-    // (same figure as the comparison table), with the old since-trial-start figure
-    // kept alongside in the note. Falls back to the old figure alone if the
-    // comparison table has nothing usable yet.
-    var owAgg = owStapleRow(AGGREGATE_LABEL);
-    var useOw = owUsable(owAgg);
+    // Headline ADG difference (Jono, 3 Dec 2026): the whole-Project start-to-date figure
+    // (LEL_ADG_Comparison trial-wide row, window_days 9999), the same figure as the public
+    // Data page card and the Staff Portal Home tile. Drawn first with the older since-start
+    // figure, then replaced once that row loads (see loadAdgHeadline below). The 90-day and
+    // other windows stay in the OptiWeigh comparison table further down.
     var sincePct = computeAdgPct(aggEcon || {});
-    var pct = useOw ? owAgg.diff_pct : sincePct;
-    var pctDisplay = pct == null ? '–' : (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%';
-    var pctClass = pct != null && pct < 0 ? ' red' : '';
-    var advLabel = useOw ? 'Program ADG advantage, ' + owAgg.window_days + ' days' : 'Program ADG advantage';
-    var advNote = useOw
-      ? 'KleenGrow vs Control, OptiWeigh, ' + owAgg.farms_included + (owAgg.farms_included === 1 ? ' farm' : ' farms')
-      : 'KleenGrow vs Control, since program start';
+    var pctDisplay = sincePct == null ? '–' : (sincePct >= 0 ? '+' : '') + sincePct.toFixed(1) + '%';
+    var pctClass = sincePct != null && sincePct < 0 ? ' red' : '';
+    var advLabel = 'Program ADG difference, whole Project';
+    var advNote = 'KleenGrow vs Control, since program start';
 
     var sfEcon = aggEcon && aggEcon.seafeed;
     var ctEcon = aggEcon && aggEcon.control;
@@ -810,9 +806,28 @@
       { label: 'Farms weighing', value: String(farmCount), note: farmCount === 1 ? 'farm with OptiWeigh units, current cohort' : 'farms with OptiWeigh units, current cohort' }
     ];
 
-    document.getElementById('wd-kpi-grid').innerHTML = cards.map(function(c){
-      return '<div class="wd-kpi-card"><p class="wd-kpi-label">' + c.label + '</p><p class="wd-kpi-value' + (c.valueClass || '') + '">' + c.value + '</p><p class="wd-kpi-note">' + c.note + '</p></div>';
+    document.getElementById('wd-kpi-grid').innerHTML = cards.map(function(c, i){
+      return '<div class="wd-kpi-card"' + (i === 0 ? ' id="wd-kpi-adg"' : '') + '><p class="wd-kpi-label">' + c.label + '</p><p class="wd-kpi-value' + (c.valueClass || '') + '">' + c.value + '</p><p class="wd-kpi-note">' + c.note + '</p></div>';
     }).join('');
+    loadAdgHeadline();
+  }
+
+  // Whole-Project ADG difference, same query as page-5-data.html's fetchStartToDate().
+  function loadAdgHeadline(){
+    q(OW_COMPARISON_URL, {
+      where: "farm_name='" + AGGREGATE_LABEL + "' AND window_days=9999 AND eligible='Y' AND diff_pct IS NOT NULL",
+      outFields: "comparison_date,diff_pct,seafeed_adg,control_adg,farms_included",
+      orderByFields: "comparison_date DESC", resultRecordCount: "1", f: "json"
+    }).then(function(data){
+      var r = data.features && data.features[0] && data.features[0].attributes;
+      var card = document.getElementById('wd-kpi-adg');
+      if (!r || !card) return;
+      card.querySelector('.wd-kpi-value').textContent = fmtPctSigned(r.diff_pct);
+      card.querySelector('.wd-kpi-value').classList.toggle('red', r.diff_pct < 0);
+      card.querySelector('.wd-kpi-note').textContent = 'KleenGrow vs Control, start to date: ' +
+        Math.round(r.seafeed_adg).toLocaleString('en-AU') + ' vs ' + Math.round(r.control_adg).toLocaleString('en-AU') + ' g/day' +
+        (r.farms_included > 1 ? ' (' + r.farms_included + ' cohorts)' : '');
+    }).catch(function(err){ console.warn('Whole-Project ADG unavailable:', err); });
   }
 
   // ------------------------------------------------------------
