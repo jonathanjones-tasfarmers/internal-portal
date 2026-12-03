@@ -8,10 +8,14 @@ compatibility_flags = ["nodejs_compat"]
 # shown inside the Hub in an iframe, so the calling origin is the GitHub Pages one.
 ALLOWED_ORIGINS = "https://jonathanjones-tasfarmers.github.io"
 
-# Free Cloudflare Workers AI model. Uses the account's free daily allowance; no API key needed.
+# Main model: Google Gemini (free tier). Needs the GEMINI_API_KEY secret (see below).
+GEMINI_MODEL = "gemini-3.5-flash"
+
+# Fallback: free Cloudflare Workers AI model, used when GEMINI_API_KEY is not set or Gemini fails.
 MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 
 [ai]
 binding = "AI"
 
-# Secret, set once in Cloudflare (Workers > lel-staff-assistant > Settings > Variables and Secrets): STAFF_CODE
+# Secrets, set once in Cloudflare (Workers > lel-staff-assistant > Settings > Variables and Secrets):
+# STAFF_CODE and GEMINI_API_KEY. Never put either in this file, GitHub or the page.

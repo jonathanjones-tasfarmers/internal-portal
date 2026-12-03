@@ -5,7 +5,8 @@ Stage 4 of the Sea Forest Hub requests (24 Nov 2026). This is a chat assistant f
 - **`src/`** is a small Cloudflare Worker.
   - It reads the public LEL layers that the portal pages already read without a token: Trial Headline, Emissions, Economics, OptiWeigh weights, ADG comparison, lick block usage and model assumptions.
   - It builds one compact data snapshot every 30 minutes.
-  - It answers with a free Cloudflare Workers AI model (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`, set as `MODEL` in `wrangler.toml`). No API key or billing is needed.
+  - It answers with Google Gemini (`gemini-3.5-flash`, set as `GEMINI_MODEL` in `wrangler.toml`) on Google's free tier. The key is the Cloudflare secret `GEMINI_API_KEY`; it never goes in GitHub or the page.
+  - If the key isn't set, or Gemini fails or runs out of free questions, it falls back to the free Cloudflare Workers AI model (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`, set as `MODEL`). `/health` shows which one is in use (`"engine"`).
   - It is read-only. It never writes to ArcGIS.
 - **`../staff-assistant-embed.html`** is the chat panel. Embed it in the Staff Portal home page with an iframe, like the other `*-embed.html` pages.
 
@@ -18,9 +19,11 @@ The panel is on a public website, so the service guards against misuse in four w
 - It limits each IP address to 30 questions an hour. This is best effort.
 - It cuts off long conversations. It keeps the last 12 messages and up to 2,000 characters per message.
 
-Cost is capped by Cloudflare's free Workers AI allowance (10,000 "neurons" a day, which is roughly 40 questions). When it runs out, staff see a "today's free limit" message until it resets at midnight UTC (11 am Hobart in summer). Nothing is charged unless the Cloudflare account is moved to a paid plan.
+Nothing is charged. The Gemini key is a free-tier key (no billing account linked), so Google stops answering at its free daily limit; the assistant then uses Cloudflare's free Workers AI allowance (10,000 "neurons" a day, roughly 40 questions). If both run out, staff see a "today's free limit" message. Gemini's free limit resets at midnight US Pacific time (7 pm Hobart in summer) and Cloudflare's at midnight UTC (11 am Hobart in summer).
 
-The assistant only sees data that is already public. Staff questions are answered by Cloudflare Workers AI. It is a free open model, so check its answers against the portal pages, and switch `MODEL` if answers are poor.
+On Google's free tier, Google may use questions and answers to improve its products, and its reviewers may read them. The assistant only sends data that is already public, plus what staff type, so staff should not type personal or confidential details. The panel says so. To stop this, link a billing account to the key's Google Cloud project (paid use is roughly 2 US cents a question; set a budget alert).
+
+Check answers against the portal pages for anything important.
 
 ## One-off setup (TasFarmers)
 
@@ -33,11 +36,14 @@ The assistant only sees data that is already public. Staff questions are answere
 5. **Panel.** Put the Worker's address in `ASSISTANT_URL` near the bottom of `staff-assistant-embed.html` and commit it.
    - Then add an iframe to the Staff Portal home page: `https://jonathanjones-tasfarmers.github.io/internal-portal/staff-assistant-embed.html`, about 700 px high.
 6. **Check.** Open `<worker address>/health`. It should show `"ok": true` and today's date.
+7. **Gemini key.** Sign in at aistudio.google.com with the TasFarmers Google account, choose **Get API key** > **Create API key** (a new project is fine; don't link billing for the free tier). Copy the key and add it in Cloudflare as a secret named `GEMINI_API_KEY` (same place as `STAFF_CODE`). No deploy is needed after adding a secret. `/health` should then show `"engine": "gemini"`.
 
 ## Day to day
 
 - **Pull requests** that touch this folder run the tests and print the live data snapshot the assistant would answer from.
 - **Deploy after a change:** Actions > "Staff assistant" > `deploy`.
+- **Switch Gemini off:** delete `GEMINI_API_KEY` in Cloudflare; the assistant goes back to Workers AI only.
+- **Change the Gemini model:** edit `GEMINI_MODEL` in `wrangler.toml` and deploy.
 - **Change the staff code:** edit `STAFF_CODE` in Cloudflare. Staff are asked for the new code the next time they ask a question.
 - **Tests:** `npm ci && npm test`. Live snapshot: `node scripts-snapshot.mjs`.
 
