@@ -562,6 +562,9 @@
   // ============================================================
   var EMISSIONS_URL     = "https://services6.arcgis.com/RkRGg1mAki7yG3EG/arcgis/rest/services/LEL_Emissions_Data_view/FeatureServer/0/query";
   var ECON_URL          = "https://services6.arcgis.com/RkRGg1mAki7yG3EG/arcgis/rest/services/LEL_Economics_Data/FeatureServer/0/query";
+  // Whole-Project headline (script 28 -> LEL_Trial_Headline, public read-only view): the same
+  // CO2e and abatement figures the public Data page shows (Jono, 3 Dec 2026).
+  var HEADLINE_URL      = "https://services6.arcgis.com/RkRGg1mAki7yG3EG/arcgis/rest/services/LEL_Trial_Headline_view/FeatureServer/0/query";
   var BENCHMARKS_URL    = "https://services6.arcgis.com/RkRGg1mAki7yG3EG/arcgis/rest/services/LEL_Industry_Benchmarks/FeatureServer/0/query";
   var ASSUMPTIONS_URL   = "https://services6.arcgis.com/RkRGg1mAki7yG3EG/arcgis/rest/services/LEL_Model_Assumptions_Public/FeatureServer/0/query";
 
@@ -700,11 +703,22 @@
     }).catch(function(err){ console.error('Economics fetch failed:', err); return {}; });
   }
 
+  // Latest whole-Project row from LEL_Trial_Headline_view, or null if it cannot be read.
+  var HEADLINE = null;
+  function fetchHeadline(){
+    return q(HEADLINE_URL, {
+      where: "co2e_abated_t IS NOT NULL", outFields: "record_date,abatement_rate_pct,co2e_abated_t,animal_days,cohorts",
+      orderByFields: "record_date DESC", resultRecordCount: "1", f: "json"
+    }).then(function(data){ return (data.features && data.features[0] && data.features[0].attributes) || null; })
+      .catch(function(err){ console.warn('Whole-Project headline unavailable:', err); return null; });
+  }
+
   // ============================================================
   // LOAD + RENDER
   // ============================================================
   function loadAll(){
-    Promise.all([fetchGwp(), fetchMethodNote(), fetchEmissionsHistory(), fetchEconLatest()]).then(function(results){
+    Promise.all([fetchGwp(), fetchMethodNote(), fetchEmissionsHistory(), fetchEconLatest(), fetchHeadline()]).then(function(results){
+      HEADLINE = results[4];
       render(results[0], results[2], results[3]);
       document.getElementById('mt-method-text').textContent = results[1];
     }).catch(function(err){
@@ -798,9 +812,23 @@
       return !LELPortal.isClosed(farm, farms) && (historyByFarm[farm] || []).some(function(r){ return r.treatment === 'seafeed' && r.methane_abated_g_per_hd_day != null; });
     }).length;
 
+    // CO2e and abatement rate (Jono, 3 Dec 2026): the whole-Project figures from script 28,
+    // the same ones the public Data page shows. CO2e there adds up every KleenGrow animal-day
+    // at that day's head count, including days rebuilt from the visit log, so it runs higher
+    // than the per-farm Economics sum above, which is now only a fallback. The abatement rate is
+    // the whole-Project average to date, not the latest single day (each farm card still shows
+    // its own latest daily rate).
+    var hl = HEADLINE;
+    if (hl && hl.co2e_abated_t != null) {
+      co2eDisplay = hl.co2e_abated_t >= 1 ? hl.co2e_abated_t.toFixed(2) + ' t' : Math.round(hl.co2e_abated_t * 1000).toLocaleString() + ' kg';
+      totalTonnesCo2e = hl.co2e_abated_t;
+    }
+    var hasRate = hl && hl.abatement_rate_pct != null;
     var cards = [
       { label: 'Program CO2e abated to date', value: totalTonnesCo2e > 0 ? co2eDisplay : '–', note: 'All cohorts, KleenGrow vs modelled baseline' },
-      { label: 'Current abatement rate', value: latestAgg && latestAgg.abatement_rate != null ? latestAgg.abatement_rate + '%' : '–', note: latestAgg ? 'as of ' + fmtDate(latestAgg.record_date) : 'No data yet' },
+      hasRate
+        ? { label: 'Abatement rate, whole Project', value: hl.abatement_rate_pct.toFixed(1) + '%', note: 'Modelled, all cohorts to ' + fmtDate(hl.record_date) }
+        : { label: 'Current abatement rate', value: latestAgg && latestAgg.abatement_rate != null ? latestAgg.abatement_rate + '%' : '–', note: latestAgg ? 'as of ' + fmtDate(latestAgg.record_date) : 'No data yet' },
       { label: 'Current KleenGrow intake', value: latestAgg && latestAgg.intake_g_per_hd_day != null ? Math.round(latestAgg.intake_g_per_hd_day) + ' g/hd/day' : '–', note: 'Program-wide, head-count-weighted' },
       { label: 'Farms with methane data', value: String(farmsReporting), note: 'current cohorts' }
     ];

@@ -262,10 +262,12 @@
 </div>
 <script>
 // HEADLINE TILES (2026-12-03). Four figures, each the same number its own page shows:
-//  1. ADG advantage: LEL_ADG_Comparison trial-wide row, 90-day window (30 if 90 is not
-//     usable; never under 30), as on Weights.
-//  2. CO2e abated to date: sum over farms of the latest KleenGrow cumulative CH4 per head x
-//     head count (LEL_Economics_Data) x AR5 GWP (LEL_Industry_Benchmarks), as on Methane.
+//  1. ADG difference: the whole-Project start-to-date figure (LEL_ADG_Comparison trial-wide
+//     row, window_days 9999, written by 04. Economics_Pipeline.py), the same figure as the
+//     public Data page card and the Weights page (Jono, 3 Dec 2026).
+//  2. CO2e abated to date: latest co2e_abated_t in LEL_Trial_Headline_view (script 28), the
+//     same figure as the public Data page and the Methane page (Jono, 3 Dec 2026). Falls back
+//     to the older per-farm Economics sum only if that view cannot be read.
 //  3. KleenGrow intake: latest trial-aggregate KleenGrow row in LEL_Emissions_Data, against
 //     the 150 g/head/day target (Jono, 2 Dec 2026).
 //  4. Next block reorder: earliest reorder-by date across current mobs, from the farm cards'
@@ -275,7 +277,7 @@ window.SPKpi = (function(){
   var SVC = "https://services6.arcgis.com/RkRGg1mAki7yG3EG/arcgis/rest/services/";
   var AGG = "All Farms (Trial Aggregate)", TARGET_G = 150, DEFAULT_GWP = 28;
   var tiles = [
-    { label: "ADG advantage, 90 days" }, { label: "CO\u2082e abated to date" },
+    { label: "ADG difference, whole Project" }, { label: "CO\u2082e abated to date" },
     { label: "KleenGrow intake" }, { label: "Next block reorder" }
   ];
   function esc(v){ return String(v).replace(/[&<>"]/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -298,21 +300,29 @@ window.SPKpi = (function(){
   function fmtDate(ms){ return new Date(ms).toLocaleDateString("en-AU", { day: "numeric", month: "short" }); }
   draw();
 
-  // 2. CO2e abated
-  Promise.all([
-    q("LEL_Industry_Benchmarks", { where: "metric_name='METHANE_GWP100_AR5'", outFields: "metric_value" }).catch(function(){ return []; }),
-    q("LEL_Economics_Data", { where: "treatment='seafeed'", outFields: "*", orderByFields: "calculation_date DESC", resultRecordCount: "2000" })
-  ]).then(function(r){
-    var gwp = (r[0][0] && r[0][0].metric_value) || DEFAULT_GWP, seen = {}, kg = 0;
-    r[1].forEach(function(a){
-      if (!a.farm_name || a.farm_name === AGG || seen[a.farm_name]) return;
-      seen[a.farm_name] = 1;
-      if (a.cumulative_ch4_abated_kg_per_head != null && a.representative_head_count) kg += a.cumulative_ch4_abated_kg_per_head * a.representative_head_count;
-    });
-    var t = kg * gwp / 1000;
+  // 2. CO2e abated: whole-Project figure from script 28, as on the public Data page.
+  function co2eTile(t){
     set(1, { value: t >= 1 ? t.toFixed(2) + " <small>t</small>" : Math.round(t * 1000).toLocaleString("en-AU") + " <small>kg</small>",
              note: "All cohorts, KleenGrow vs modelled baseline" });
-  }).catch(function(){ fail(1); });
+  }
+  function co2eFallback(){
+    return Promise.all([
+      q("LEL_Industry_Benchmarks", { where: "metric_name='METHANE_GWP100_AR5'", outFields: "metric_value" }).catch(function(){ return []; }),
+      q("LEL_Economics_Data", { where: "treatment='seafeed'", outFields: "*", orderByFields: "calculation_date DESC", resultRecordCount: "2000" })
+    ]).then(function(r){
+      var gwp = (r[0][0] && r[0][0].metric_value) || DEFAULT_GWP, seen = {}, kg = 0;
+      r[1].forEach(function(a){
+        if (!a.farm_name || a.farm_name === AGG || seen[a.farm_name]) return;
+        seen[a.farm_name] = 1;
+        if (a.cumulative_ch4_abated_kg_per_head != null && a.representative_head_count) kg += a.cumulative_ch4_abated_kg_per_head * a.representative_head_count;
+      });
+      co2eTile(kg * gwp / 1000);
+    });
+  }
+  q("LEL_Trial_Headline_view", { where: "co2e_abated_t IS NOT NULL", outFields: "record_date,co2e_abated_t", orderByFields: "record_date DESC", resultRecordCount: "1" })
+    .then(function(rows){ if (!rows[0]) throw new Error("no headline row"); co2eTile(rows[0].co2e_abated_t); })
+    .catch(function(){ return co2eFallback(); })
+    .catch(function(){ fail(1); });
 
   // 3. KleenGrow intake
   q("LEL_Emissions_Data_view", { where: "farm_name='" + AGG + "' AND treatment='seafeed' AND intake_g_per_hd_day IS NOT NULL", outFields: "intake_g_per_hd_day,record_date", orderByFields: "record_date DESC", resultRecordCount: "1" })
@@ -324,18 +334,20 @@ window.SPKpi = (function(){
     }).catch(function(){ fail(2); });
 
   return {
-    // 1. ADG advantage (rows = latest LEL_ADG_Comparison day, already loaded by the farm cards)
-    adg: function(rows){
-      var pick = null;
-      [90, 30].some(function(w){
-        var r = (rows || []).filter(function(x){ return x.farm_name === AGG && x.window_days === w; })[0];
-        if (r && r.eligible === "Y" && r.diff_pct != null) { pick = r; return true; }
-      });
-      if (!pick) return set(0, { value: "\u2013", note: "Not enough OptiWeigh data yet" });
-      var v = pick.diff_pct;
-      set(0, { label: "ADG advantage, " + pick.window_days + " days",
-               value: (v >= 0 ? "+" : "\u2212") + Math.abs(v).toFixed(1) + "%",
-               note: "KleenGrow vs Control, OptiWeigh, " + pick.farms_included + (pick.farms_included === 1 ? " farm" : " farms") });
+    // 1. ADG difference, whole Project (start to date, window_days 9999), as on the public Data page.
+    //    Called by the farm cards once loaded; fetches its own row because the 9999 row can carry
+    //    a different date from the 90/30/14-day rows.
+    adg: function(){
+      q("LEL_ADG_Comparison", { where: "farm_name='" + AGG + "' AND window_days=9999 AND eligible='Y' AND diff_pct IS NOT NULL",
+          outFields: "comparison_date,diff_pct,seafeed_adg,control_adg,farms_included", orderByFields: "comparison_date DESC", resultRecordCount: "1" })
+        .then(function(rows){
+          var r = rows[0];
+          if (!r) return set(0, { value: "\u2013", note: "Not enough OptiWeigh data yet" });
+          var v = r.diff_pct;
+          set(0, { value: (v >= 0 ? "+" : "\u2212") + Math.abs(v).toFixed(1) + "%", bad: v < 0,
+                   note: "KleenGrow vs Control, start to date: " + Math.round(r.seafeed_adg).toLocaleString("en-AU") + " vs " +
+                         Math.round(r.control_adg).toLocaleString("en-AU") + " g/day" + (r.farms_included > 1 ? " (" + r.farms_included + " cohorts)" : "") });
+        }).catch(function(){ fail(0); });
     },
     // 4. Next reorder (rows = computeReorderRows output)
     reorder: function(rows){
@@ -348,7 +360,7 @@ window.SPKpi = (function(){
                note: (days <= 0 ? "Past reorder date: " : days + " days away: ") + who + (next.provisional ? " (estimate)" : ""),
                noteBad: days <= 14 });
     },
-    fail: function(){ fail(0); fail(3); }
+    fail: function(){ fail(3); SPKpi.adg(); }
   };
 })();
 </script>
@@ -796,7 +808,7 @@ window.SPKpi = (function(){
     var farms = Array.from(new Set(usageHistory.map(function(r){ return r.trial_site; }))).sort();
     farms = LELPortal.split(farms).current; // closed cohorts are in each page's Archive (2026-11-25)
     var reorderRows = computeReorderRows(usageHistory, orders);
-    if (window.SPKpi) { SPKpi.reorder(reorderRows); SPKpi.adg(OW_ROWS); }
+    if (window.SPKpi) { SPKpi.reorder(reorderRows); SPKpi.adg(); }
 
     // econRows is sorted calculation_date DESC already (from the query),
     // so the first row per farm+treatment key is the latest reading and
