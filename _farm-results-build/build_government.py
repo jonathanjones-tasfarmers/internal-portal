@@ -137,9 +137,7 @@ def build_cohort(D, f, c, cfg):
             out["verdict"] = (f"Too early to call. Cohort {c} is {din} days in: modelled abatement is {rate}% with intake at "
                               f"{pct}% of the model dose ({pl(len(ed), 'day')} of intake data), and growth figures are still building.")
             out["cost"] = "Too early to compare cost with gain."
-        out["gsub"] = (f"Cohort {c} has {pl(len(wd), 'day')} of matched weight data. "
-                       + ("Treat differences between mobs as unreliable until the bands separate and a 30-day window exists."
-                          if len(wd) < 30 else "Read a difference between mobs as real only where the 95% bands separate.")) if wd else cfg["gnote"]
+        out["gsub"] = (f"Cohort {c} has {pl(len(wd), 'day')} of matched weight data.") if wd else cfg["gnote"]
     else:
         out["chip"], out["label"] = "done", "COMPLETE"
         out["status"] = f"{cfg['mobs']} · {cfg['days']} matched days"

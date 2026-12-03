@@ -380,6 +380,8 @@ th,td,ul.tick li,table.stk tr{border-color:var(--glass-line)}
  .page>.grid:first-of-type>.kpi:first-child{grid-column:1/-1}
  .page>.grid:first-of-type>.kpi:first-child .v{font-size:48px}
 }
+/* lean text 2026-12-04: sources lines hidden (audience knows the data) */
+.src{display:none!important}
 /* text verdict tiles (Government page) keep a reading size */
 .page>.grid:first-of-type>.kpi .v.txt{font-size:19px;line-height:1.35;white-space:normal;letter-spacing:0}
 @media print{html{background:#fff}.card{background:#fff;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid #dde4ea}}
@@ -418,22 +420,20 @@ th,td,ul.tick li,table.stk tr{border-color:var(--glass-line)}
   <h2>Summary</h2>
   <p class="sub" id="verdict"></p>
   <h3 class="sec">Emissions outcome (modelled)</h3>
-  <p class="def">Abatement is the share of methane the cattle are modelled not to produce because of KleenGrow. CO₂e converts methane into the same warming effect as carbon dioxide (1 kg of methane = 28 kg CO₂e).</p>
   <div class="grid g3">
-    <div class="card kpi"><div class="t">Modelled Methane Abatement</div><div class="v" data-f="ab_v"></div><div class="d" data-f="ab_d"></div><div class="n" data-f="ab_n"></div></div>
-    <div class="card kpi"><div class="t">Intake Against Dose</div><div class="v" data-f="dose_v"></div><div class="d" data-f="dose_d"></div><div class="n" data-f="dose_n"></div></div>
-    <div class="card kpi"><div class="t">CO₂e Abated, Whole Mob</div><div class="v" data-f="co2_v"></div><div class="d" data-f="co2_d"></div><div class="n" data-f="co2_n"></div></div>
+    <div class="card kpi"><div class="t">Modelled Methane Abatement</div><div class="v" data-f="ab_v"></div><div class="d" data-f="ab_d"></div></div>
+    <div class="card kpi"><div class="t">Intake Against Dose</div><div class="v" data-f="dose_v"></div><div class="d" data-f="dose_d"></div></div>
+    <div class="card kpi"><div class="t">CO₂e Abated, Whole Mob</div><div class="v" data-f="co2_v"></div><div class="d" data-f="co2_d"></div></div>
   </div>
   <h3 class="sec">Growth and cost checks</h3>
-  <p class="def">ADG is average daily gain: the grams of liveweight each animal puts on per day.</p>
   <div class="grid g3">
-    <div class="card kpi"><div class="t" data-f="adg_t"></div><div class="v ctl" data-f="adg_v"></div><div class="d" data-f="adg_d"></div><div class="n" data-f="adg_n"></div></div>
-    <div class="card kpi"><div class="t">Extra Gain: Needed vs Achieved</div><div class="v ctl" data-f="g_v"></div><div class="d" data-f="g_d"></div><div class="n" data-f="g_n"></div></div>
-    <div class="card kpi"><div class="t" data-f="n_t"></div><div class="v" data-f="n_v"></div><div class="d" data-f="n_d"></div><div class="n" data-f="n_n"></div></div>
+    <div class="card kpi"><div class="t" data-f="adg_t"></div><div class="v ctl" data-f="adg_v"></div><div class="d" data-f="adg_d"></div></div>
+    <div class="card kpi"><div class="t">Extra Gain: Needed vs Achieved</div><div class="v ctl" data-f="g_v"></div><div class="d" data-f="g_d"></div></div>
+    <div class="card kpi"><div class="t" data-f="n_t"></div><div class="v" data-f="n_v"></div><div class="d" data-f="n_d"></div></div>
   </div>
   <div class="grid g1">
-    <div class="card"><h4 id="tltitle"></h4><div class="chart"><canvas id="c_tl"></canvas></div><p class="note" id="tlnote"></p></div>
-    <div class="card"><h4>Modelled methane abatement over time (%)</h4><div class="chart"><canvas id="c_ab1"></canvas></div><p class="note">Modelled from block intake, not measured on the animal. The Methane and blocks page shows the dose and the blocks put out.</p></div>
+    <div class="card"><h4 id="tltitle"></h4><div class="chart"><canvas id="c_tl"></canvas></div><p class="note" id="tlnote" hidden></p></div>
+    <div class="card"><h4>Modelled methane abatement over time (%)</h4><div class="chart"><canvas id="c_ab1"></canvas></div></div>
   </div>
 </section>
 
@@ -448,11 +448,11 @@ th,td,ul.tick li,table.stk tr{border-color:var(--glass-line)}
     <div class="card kpi"><div class="t" data-f="pt4"></div><div class="v ctl" data-f="pv4"></div><div class="d" data-f="pd4"></div></div>
   </div>
   <div class="grid g1">
-    <div class="card"><h4>Rolling 14-day weight (kg)</h4><div class="chart"><canvas id="c_w"></canvas></div><p class="note" id="wnote"></p></div>
-    <div class="card"><h4>Rolling 14-day ADG with 95% band (g/day)</h4><div class="chart"><canvas id="c_adg"></canvas></div><p class="note">The shaded bands are the 95% range: the true average is very likely inside its band. Where the two bands overlap, the mobs cannot be told apart.</p></div>
+    <div class="card"><h4>Rolling 14-day weight (kg)</h4><div class="chart"><canvas id="c_w"></canvas></div><p class="note" id="wnote" hidden></p></div>
+    <div class="card"><h4>Rolling 14-day ADG with 95% band (g/day)</h4><div class="chart"><canvas id="c_adg"></canvas></div></div>
   </div>
   <div class="grid g1">
-    <div class="card"><h4>KleenGrow minus control: weight difference (kg)</h4><div class="chart"><canvas id="c_diff"></canvas></div><p class="note">Above zero (mint), the KleenGrow mob is heavier on average; below zero (coral), the control mob is heavier.</p></div>
+    <div class="card"><h4>KleenGrow minus control: weight difference (kg)</h4><div class="chart"><canvas id="c_diff"></canvas></div></div>
     <div class="card" id="p2tbl"></div>
   </div>
 </section>
@@ -470,39 +470,39 @@ th,td,ul.tick li,table.stk tr{border-color:var(--glass-line)}
     <div class="card kpi"><div class="t">Model Assumed</div><div class="v ctl">90 <small>g</small></div><div class="d">Budget Dose (Lower Recommended Dose 150 g)</div></div>
   </div>
   <div class="grid g2">
-    <div class="card kpi"><div class="t">Bromoform Dose</div><div class="v" data-f="dz_v"></div><div class="d" data-f="dz_d"></div><div class="n" data-f="dz_n"></div></div>
-    <div class="card kpi"><div class="t">Intake Per Kg Liveweight</div><div class="v" data-f="gk_v"></div><div class="d" data-f="gk_d"></div><div class="n" data-f="gk_n"></div></div>
+    <div class="card kpi"><div class="t">Bromoform Dose</div><div class="v" data-f="dz_v"></div><div class="d" data-f="dz_d"></div></div>
+    <div class="card kpi"><div class="t">Intake Per Kg Liveweight</div><div class="v" data-f="gk_v"></div><div class="d" data-f="gk_d"></div></div>
   </div>
   <div class="grid g2">
-    <div class="card kpi"><div class="t">Emissions Intensity, KleenGrow</div><div class="v" data-f="ei_v"></div><div class="d" data-f="ei_d"></div><div class="n" data-f="ei_n"></div></div>
-    <div class="card kpi"><div class="t">Emissions Intensity, Control</div><div class="v" data-f="ec_v"></div><div class="d" data-f="ec_d"></div><div class="n" data-f="ec_n"></div></div>
+    <div class="card kpi"><div class="t">Emissions Intensity, KleenGrow</div><div class="v" data-f="ei_v"></div><div class="d" data-f="ei_d"></div></div>
+    <div class="card kpi"><div class="t">Emissions Intensity, Control</div><div class="v" data-f="ec_v"></div><div class="d" data-f="ec_d"></div></div>
   </div>
   <div class="grid g1">
     <div class="card"><h4 id="inttitle">Block intake per head (g/day)</h4><div class="chart"><canvas id="c_int"></canvas></div></div>
     <div class="card"><h4 id="abttitle">Modelled methane abatement (%)</h4><div class="chart"><canvas id="c_abt"></canvas></div></div>
   </div>
   <div class="grid g1">
-    <div class="card"><h4>Blocks put out against what the dose needs</h4><div class="chart"><canvas id="c_blk"></canvas></div><p class="note">A dose of 90 g needs about 3.7 blocks per 100 head per week and 150 g needs about 6.2. Blocks put out is the supply side of intake. The feeding set-up is further down this page.</p></div>
-    <div class="card"><h4>Reading this page</h4><p class="note" style="font-size:13px;margin:0" id="p3read"></p><p class="note" style="font-size:13px;margin-top:12px"><b>Not yet measured:</b> methane at the animal (AgScent). It is the figure that would turn modelled abatement into evidence.</p></div>
+    <div class="card"><h4>Blocks put out against what the dose needs</h4><div class="chart"><canvas id="c_blk"></canvas></div></div>
+    <div class="card" hidden><h4>Reading this page</h4><p class="note" style="font-size:13px;margin:0" id="p3read"></p><p class="note" style="font-size:13px;margin-top:12px"><b>Not yet measured:</b> methane at the animal (AgScent). It is the figure that would turn modelled abatement into evidence.</p></div>
   </div>
 
   <h3 class="sec" id="m-blocks">Blocks put out and feeding set-up</h3>
   <div class="grid g3">
-    <div class="card kpi"><div class="t">Blocks Put Out</div><div class="v" data-f="pb_v"></div><div class="d" data-f="pb_d"></div><div class="n" data-f="pb_n"></div></div>
-    <div class="card kpi"><div class="t">Feeding Points In Use</div><div class="v" data-f="pf_v"></div><div class="d" data-f="pf_d"></div><div class="n" data-f="pf_n"></div></div>
-    <div class="card kpi"><div class="t">Latest Block Record</div><div class="v" data-f="pr_v"></div><div class="d" data-f="pr_d"></div><div class="n" data-f="pr_n"></div></div>
+    <div class="card kpi"><div class="t">Blocks Put Out</div><div class="v" data-f="pb_v"></div><div class="d" data-f="pb_d"></div></div>
+    <div class="card kpi"><div class="t">Feeding Points In Use</div><div class="v" data-f="pf_v"></div><div class="d" data-f="pf_d"></div></div>
+    <div class="card kpi"><div class="t">Latest Block Record</div><div class="v" data-f="pr_v"></div><div class="d" data-f="pr_d"></div></div>
   </div>
   <div class="card" style="margin-bottom:var(--gap)"><h4>Feeding set-up</h4><p class="note" style="font-size:13px;margin:0" id="feedtxt"></p></div>
   <h3 class="sec" id="m-bromo">Bromoform in the blocks (AST laboratory, mg/kg wet matter basis)</h3>
   <div class="grid g4">
-    <div class="card kpi"><div class="t">KleenGrow Bromoform</div><div class="v" data-f="bk_v"></div><div class="d" data-f="bk_d"></div><div class="n" data-f="bk_n"></div></div>
-    <div class="card kpi"><div class="t">Control Block Bromoform</div><div class="v ctl" data-f="bc_v"></div><div class="d" data-f="bc_d"></div><div class="n" data-f="bc_n"></div></div>
-    <div class="card kpi"><div class="t">Change In Storage</div><div class="v ctl" data-f="bs_v"></div><div class="d" data-f="bs_d"></div><div class="n" data-f="bs_n"></div></div>
-    <div class="card kpi"><div class="t">Bromoform Delivered (Indicative)</div><div class="v" data-f="bd_v"></div><div class="d" data-f="bd_d"></div><div class="n" data-f="bd_n"></div></div>
+    <div class="card kpi"><div class="t">KleenGrow Bromoform</div><div class="v" data-f="bk_v"></div><div class="d" data-f="bk_d"></div></div>
+    <div class="card kpi"><div class="t">Control Block Bromoform</div><div class="v ctl" data-f="bc_v"></div><div class="d" data-f="bc_d"></div></div>
+    <div class="card kpi"><div class="t">Change In Storage</div><div class="v ctl" data-f="bs_v"></div><div class="d" data-f="bs_d"></div></div>
+    <div class="card kpi"><div class="t">Bromoform Delivered (Indicative)</div><div class="v" data-f="bd_v"></div><div class="d" data-f="bd_d"></div></div>
   </div>
   <div class="grid g1">
     <div class="card"><h4>Result by sample group (mg/kg)</h4><div class="chart"><canvas id="c_bro"></canvas></div><p class="note" id="bronote"></p></div>
-    <div class="card"><h4>Bromoform by farm: KleenGrow and control blocks (mg/kg)</h4><div class="chart"><canvas id="c_bfm"></canvas></div><p class="note">Mean of the samples for each farm (two to six samples each). Control blocks were not sampled at one farm. Specification range to be added by Sea Forest for comparison.</p></div>
+    <div class="card"><h4>Bromoform by farm: KleenGrow and control blocks (mg/kg)</h4><div class="chart"><canvas id="c_bfm"></canvas></div></div>
   </div>
 </section>
 
@@ -514,7 +514,7 @@ th,td,ul.tick li,table.stk tr{border-color:var(--glass-line)}
     <div class="card kpi"><div class="t">KleenGrow Cost</div><div class="v" data-f="co_v"></div><div class="d">Per Head / Day</div></div>
     <div class="card kpi"><div class="t">Standard Block Cost</div><div class="v ctl" data-f="cc_v"></div><div class="d">Per Head / Day</div></div>
     <div class="card kpi"><div class="t">Cost So Far, KleenGrow</div><div class="v" data-f="cph_v"></div><div class="d">Per Head</div></div>
-    <div class="card kpi"><div class="t">Extra Gain: Needed vs Achieved</div><div class="v ctl" data-f="g_v"></div><div class="d" data-f="g_d"></div><div class="n" data-f="g_n"></div></div>
+    <div class="card kpi"><div class="t">Extra Gain: Needed vs Achieved</div><div class="v ctl" data-f="g_v"></div><div class="d" data-f="g_d"></div></div>
   </div>
   <div class="grid g1">
     <div class="card"><h4>Cumulative cost per head ($)</h4><div class="chart"><canvas id="c_cost"></canvas></div></div>
@@ -562,19 +562,17 @@ th,td,ul.tick li,table.stk tr{border-color:var(--glass-line)}
 <!-- P7 gov -->
 <section class="page g-only" id="p7g">
   <h2>Project and next steps</h2>
-  <p class="sub">Where each farm and cohort stands, and what the committee is asked to decide.</p>
   <div class="card" style="margin-bottom:var(--gap)"><h4>Farms and cohorts</h4><table id="reg_g"></table></div>
   <div class="grid g2">
     <div class="card"><h4>For the committee to note</h4><ul class="tick" id="notes_g"></ul></div>
     <div class="card"><h4>Decisions and open questions</h4><ul class="tick" id="dec_g"></ul></div>
   </div>
-  <div class="card" style="margin-top:var(--gap)"><h4>Milestones against the Grant Deed</h4><table class="ms"></table><p class="note">Status as at 17 November 2026: Milestones 3 and 4 accepted by the Grantor (acceptance dates to be added). The Deed allows milestones to complete about eight weeks after the dates shown (clause 4.1(d)). The Grant Deed refers to the product as SeaFeed; the website uses KleenGrow.</p></div>
+  <div class="card" style="margin-top:var(--gap)"><h4>Milestones against the Grant Deed</h4><table class="ms"></table><p class="note">Status as at 17 November 2026.</p></div>
 </section>
 
 <!-- P7 pub -->
 <section class="page p-only" id="p7p">
   <h2>Project progress</h2>
-  <p class="sub">What the program has delivered so far, and what is still to come.</p>
   <div class="grid g4">
     <div class="card kpi"><div class="t">Farms Reporting</div><div class="v">2</div><div class="d">Of 3 Onboarded</div></div>
     <div class="card kpi"><div class="t">Completed Cohorts</div><div class="v">2</div><div class="d">One Per Farm</div></div>
@@ -594,7 +592,7 @@ th,td,ul.tick li,table.stk tr{border-color:var(--glass-line)}
       <li><span class="p">→</span>Measured methane to test the modelled abatement</li>
       <li><span class="p">→</span>A full finishing period before economic conclusions</li></ul></div>
   </div>
-  <div class="card" style="margin-top:var(--gap)"><h4>Milestones against the Grant Deed</h4><table class="ms"></table><p class="note">Status as at 17 November 2026: Milestones 3 and 4 accepted by the Grantor (acceptance dates to be added). The Deed allows milestones to complete about eight weeks after the dates shown (clause 4.1(d)). The Grant Deed refers to the product as SeaFeed; the website uses KleenGrow.</p></div>
+  <div class="card" style="margin-top:var(--gap)"><h4>Milestones against the Grant Deed</h4><table class="ms"></table><p class="note">Status as at 17 November 2026.</p></div>
 </section>
 
 </main></div>
@@ -640,7 +638,7 @@ bw:{gov:'Bowood',govFull:'Bowood Farm',pub:'Farm 1',idx:1,
   <tr><td>Extra gain achieved (kg/head)</td><td>0.3</td><td>0.3</td></tr>
   <tr><td>Net per head</td><td class="neg">-$31.55</td><td class="neg">-$18.40</td></tr>
   <tr><td>Net, whole KleenGrow mob (160)</td><td class="neg">-$5,048</td><td class="neg">-$2,945</td></tr></table>
-  <p class="note">Negative at every sale price tested ($3.50 to $5.50 per kg), at full cost and at the farmer share. Full cost is the headline because the project asks whether KleenGrow is feasible for producers without a subsidy.</p>`,
+  <p class="note">Negative at every sale price tested ($3.50 to $5.50 per kg), at full cost and at the farmer share.</p>`,
  p4cross:`<h4>Against budget and across farms</h4>
   <table><tr><th></th><th>Bowood</th><th>Eastbourne</th></tr>
   <tr><td>KleenGrow cost ($/head/day)</td><td>0.19</td><td>0.15</td></tr>
@@ -660,7 +658,7 @@ bw:{gov:'Bowood',govFull:'Bowood Farm',pub:'Farm 1',idx:1,
           <circle cx="190" cy="135" r="6" fill="#3aa989" stroke="#fff" stroke-width="1.5"/><circle cx="102" cy="225" r="6" fill="#041221" stroke="#fff" stroke-width="1.5"/></svg>
       </div>
       <div class="legend"><span><i style="background:#3aa989"></i>KleenGrow unit</span><span><i style="background:#041221"></i>Control unit</span></div>
-      <p class="note">Schematic of unit positions. Digitised paddock boundaries are 80 of about 91 drawn. Unit GPS is the unit's position, not the whole mob's.</p></div>
+      </div>
     <div>
       <div class="grid g2" style="margin-bottom:var(--gap)">
         <div class="card kpi"><div class="t">ADG Jun to Aug</div><div class="v ctl">592 <small>g</small></div><div class="d">Per Day</div></div>
@@ -719,7 +717,7 @@ eb:{gov:'Eastbourne',govFull:'Eastbourne Farm',pub:'Farm 2',idx:2,
   <tr><td>Extra gain achieved (kg/head)</td><td>4.6</td><td>4.6</td></tr>
   <tr><td>Net per head</td><td class="pos">+$10.61</td><td class="pos">+$15.17</td></tr>
   <tr><td>Net, whole KleenGrow mob (206)</td><td class="pos">+$2,185</td><td class="pos">+$3,125</td></tr></table>
-  <p class="note">At full cost (no subsidy), net runs from about +$4 to +$14 per head across $3.50 to $5.50 per kg (+$9 to +$18 at the farmer share). Full cost is the headline because the project asks whether KleenGrow is feasible for producers without a subsidy.</p>`,
+  <p class="note">At full cost (no subsidy), net runs from about +$4 to +$14 per head across $3.50 to $5.50 per kg (+$9 to +$18 at the farmer share).</p>`,
  p4cross:`<h4>Against budget and across farms</h4>
   <table><tr><th></th><th>Eastbourne</th><th>Bowood</th></tr>
   <tr><td>KleenGrow cost ($/head/day)</td><td>0.15</td><td>0.19</td></tr>
