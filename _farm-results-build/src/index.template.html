@@ -298,6 +298,90 @@ aside.rail{border:0;background:transparent;height:auto}
  .rail nav button{width:auto;flex:0 0 auto;border:1px solid var(--line);border-radius:99px;padding:6px 14px;font-size:13px;margin:0}
  .rail nav button.on{border-color:var(--ink)}
 }
+/* ===== v6 glass look 2026-12-03 (DRAFT for Jono's review): same family as the Staff Portal ("Concept B, Glass,
+   softer") and the LEL Finance site. Styling only: no figures, words or data change. Shared by the Government page
+   via build_government.py. Delete this block to get the v5 look back.
+   - Calm light page (#eef3f6) with a faint mint/navy wash so the glass has something to sit on.
+   - Every card is frosted glass: translucent white, blur, white hairline edge, soft shadow.
+   - The first tile on each page is the dark navy "headline" tile with a large mint figure.
+   - Headline figures are larger and use the darker green so they read easily. ===== */
+:root{--bg:#eef3f6;--panel:rgba(255,255,255,.55);--line:rgba(13,27,42,.10);--glass-line:rgba(13,27,42,.08);
+ --glass:rgba(255,255,255,.55);--glass-edge:rgba(255,255,255,.85);--glass-blur:blur(22px) saturate(170%);
+ --glass-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 8px 28px rgba(4,18,33,.07);--r:20px;--navy:#041221;--mint:#8fd6bf}
+html{min-height:100%;background:
+ radial-gradient(45% 40% at 4% 0%,rgba(58,169,137,.16),transparent 72%),
+ radial-gradient(45% 45% at 98% 6%,rgba(31,58,82,.09),transparent 72%),
+ radial-gradient(50% 45% at 50% 60%,rgba(143,214,191,.12),transparent 72%),
+ linear-gradient(180deg,#eef3f6,#e9f0f3)}
+body{background:transparent}
+/* title band: no white bar, title reads straight off the page */
+header.top{background:transparent;border-bottom:0}
+.top h1{font-size:24px;font-weight:700;letter-spacing:-.015em}
+.h1-sub{border-left-color:var(--line)}
+/* side rail: one glass panel holding the pickers and the page list */
+@media(min-width:901px){
+ aside.rail{top:16px;margin-top:8px;padding:18px 14px;margin-left:32px;background:var(--glass);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+  border:1px solid var(--glass-edge);border-radius:var(--r);box-shadow:var(--glass-shadow);max-height:calc(100vh - 32px)}
+ .layout{grid-template-columns:256px minmax(0,1fr)}
+ main{padding:8px 32px 56px 24px}
+ .rail nav{border-top-color:var(--glass-line)}
+}
+select{background:rgba(255,255,255,.75);border:1px solid var(--glass-edge);box-shadow:0 2px 8px rgba(4,18,33,.05)}
+.seg,.view{background:rgba(13,27,42,.06)}
+.seg button.on,.view button.on{background:#fff}
+nav button:hover,.rail nav button:hover{background:rgba(255,255,255,.7)}
+nav button.on,.rail nav button.on{background:var(--navy);color:#fff}
+nav button.on::before{color:var(--mint)}
+/* cards: frosted glass */
+.card{background:var(--glass);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+ border:1px solid var(--glass-edge);border-radius:var(--r);box-shadow:var(--glass-shadow)}
+.card .card,.ph{background:rgba(255,255,255,.45);border-color:var(--glass-line)}
+th,td,ul.tick li,table.stk tr{border-color:var(--glass-line)}
+.callout{background:rgba(253,246,233,.75);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+/* headline figures: bigger, darker green for contrast on white glass */
+.kpi .v{color:var(--green-hi)}
+.kpi .v.ctl{color:var(--ink)}
+.kpi .v.bad{color:var(--coral)}
+.kpi .t{text-transform:uppercase;font-size:11.5px;letter-spacing:.07em;color:var(--dim)}
+.kpi::after{border-color:var(--glass-line)}
+.page>.grid:first-of-type>.kpi{padding:24px 26px}
+.page>.grid:first-of-type>.kpi .v{font-size:clamp(36px,3.4vw,50px)}
+.page>.grid.g4:first-of-type>.kpi .v{font-size:clamp(30px,2.8vw,40px)}
+/* the dark headline tile: first tile on every page */
+.page>.grid:first-of-type>.kpi:first-child,
+#p1 .grid.g3:nth-of-type(1)>.kpi:first-child{
+ background:linear-gradient(160deg,rgba(12,34,54,.92),rgba(4,18,33,.96));border:1px solid rgba(143,214,191,.35);
+ box-shadow:0 12px 32px rgba(4,18,33,.22);color:#e8eef4}
+.page>.grid:first-of-type>.kpi:first-child .t{color:#a9b8c4}
+.page>.grid:first-of-type>.kpi:first-child .v{color:var(--mint)}
+.page>.grid:first-of-type>.kpi:first-child .v small{color:#a9b8c4}
+.page>.grid:first-of-type>.kpi:first-child .d{color:#e8eef4}
+.page>.grid:first-of-type>.kpi:first-child::after{border-color:rgba(255,255,255,.25);color:#a9b8c4}
+#p1 .grid.g3:nth-of-type(1)>.kpi:first-child .v{font-size:clamp(52px,5vw,72px)}
+.kpi .n{background:var(--navy)}
+/* chips and links */
+.chip.done{background:rgba(232,245,240,.85)}
+.chip.live{background:rgba(251,240,220,.9)}
+.jump a{background:rgba(255,255,255,.6);border-color:var(--glass-edge);box-shadow:0 2px 8px rgba(4,18,33,.05)}
+.jump a:hover{background:#fff}
+.src,.ack{border-top-color:var(--glass-line)}
+@media(max-width:900px){
+ .top-row{padding:16px 16px 10px}
+ .top h1{font-size:20px}
+ aside.rail{background:transparent;border-bottom:0;padding:0 16px 14px}
+ .rail nav button{background:rgba(255,255,255,.6);border-color:var(--glass-edge)}
+ .rail nav button.on{background:var(--navy);border-color:var(--navy)}
+ main{padding:10px 16px 40px}
+ #p1 .grid.g3:nth-of-type(1)>.kpi:first-child .v{font-size:56px}
+ .page>.grid:first-of-type>.kpi .v{font-size:34px}
+ .page>.grid.g4:first-of-type>.kpi .v{font-size:28px}
+ .kpi .t{text-transform:none;letter-spacing:0;font-size:12.5px;color:var(--muted)}
+ .page>.grid:first-of-type>.kpi:first-child{grid-column:1/-1}
+ .page>.grid:first-of-type>.kpi:first-child .v{font-size:48px}
+}
+/* text verdict tiles (Government page) keep a reading size */
+.page>.grid:first-of-type>.kpi .v.txt{font-size:19px;line-height:1.35;white-space:normal;letter-spacing:0}
+@media print{html{background:#fff}.card{background:#fff;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid #dde4ea}}
 </style>
 </head>
 <body>
@@ -516,7 +600,7 @@ aside.rail{border:0;background:transparent;height:auto}
 
 <script>
 const D = __DATA__;
-const G='#3aa989', W='#041221', C='#c0392b', GR='#eeece6', TX='#5b6b78', GY='#a9b8c4';
+const G='#3aa989', W='#041221', C='#c0392b', GR='rgba(13,27,42,.07)', TX='#5b6b78', GY='#a9b8c4';
 Chart.defaults.color=TX; Chart.defaults.font.family='-apple-system,BlinkMacSystemFont,"Segoe UI",Aptos,"Helvetica Neue",Arial,sans-serif';Chart.defaults.font.size=12;Chart.defaults.elements.line.borderWidth=2.5;Chart.defaults.plugins.legend.labels.boxWidth=8;Chart.defaults.plugins.legend.labels.boxHeight=8;Chart.defaults.plugins.legend.labels.padding=16;
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],MONL=['January','February','March','April','May','June','July','August','September','October','November','December'];
 function fmtD(x){const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(x);return m?(+m[3])+' '+MON[+m[2]-1]:x}
