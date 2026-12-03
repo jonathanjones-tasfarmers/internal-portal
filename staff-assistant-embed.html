@@ -23,36 +23,40 @@
     --font-display:Tahoma,Verdana,sans-serif; --font-body:Verdana,Tahoma,sans-serif;
   }
   *{box-sizing:border-box} [hidden]{display:none !important}
+  html,body{height:100%}
   body{margin:0;background:var(--surface-page);color:var(--text-body);font-family:var(--font-body);font-size:14px;line-height:1.55}
-  .wrap{max-width:860px;margin:0 auto;padding:16px}
-  .head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
-  /* Inside the Home page's slide-in panel: leave room for its close button, and fit the frame. */
-  .framed .head{padding-right:40px}
-  .framed .log{max-height:none}
-  .framed .card{min-height:0;height:calc(100vh - 215px)}
-  @media (max-width:480px){.framed .card{height:calc(100vh - 250px)}}
-  h1{font-family:var(--font-display);font-size:20px;color:var(--text-heading);margin:0}
-  .sub{color:var(--text-muted);font-size:12.5px;margin:4px 0 0}
-  .card{border:1px solid var(--border-subtle);border-top:3px solid var(--tf-seafeed);border-radius:var(--radius-lg);background:var(--surface-card);margin-top:14px;display:flex;flex-direction:column;min-height:420px}
-  .log{flex:1;padding:14px;overflow-y:auto;max-height:60vh;display:flex;flex-direction:column;gap:10px}
-  .msg{padding:10px 12px;border-radius:var(--radius-md);max-width:92%;overflow-wrap:anywhere}
-  .msg.user{align-self:flex-end;background:var(--surface-user)}
-  .msg.bot{align-self:flex-start;background:var(--tf-seafeed-soft)}
+  /* One full-height column: header, conversation (the only part that scrolls), question box, footnote.
+     Works in its own tab and inside the Home page's pop-up panel. */
+  .wrap{height:100%;max-width:760px;margin:0 auto;padding:16px;display:flex;flex-direction:column}
+  .head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex:none}
+  .framed .wrap{padding:14px 14px 10px}
+  .framed .head{padding-right:40px}            /* room for the panel's close button */
+  h1{font-family:var(--font-display);font-size:18px;color:var(--text-heading);margin:0;display:flex;align-items:center;gap:8px}
+  h1::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--tf-seafeed);flex:none}
+  .sub{color:var(--text-muted);font-size:12px;line-height:1.45;margin:3px 0 0}
+  .reset{font:inherit;font-size:12px;font-weight:700;color:var(--text-heading);background:var(--tf-white);border:1px solid var(--border-default);border-radius:999px;padding:5px 11px;cursor:pointer;white-space:nowrap;flex:none}
+  .reset:hover{border-color:var(--tf-seafeed)}
+  .card{flex:1;min-height:0;margin-top:12px;border:1px solid var(--border-subtle);border-radius:var(--radius-lg);background:var(--surface-card);display:flex;flex-direction:column;overflow:hidden}
+  .log{flex:1;min-height:0;padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
+  .msg{padding:9px 12px;border-radius:var(--radius-md);max-width:90%;font-size:13.5px;overflow-wrap:anywhere}
+  .msg.user{align-self:flex-end;background:var(--surface-user);border-bottom-right-radius:var(--radius-sm)}
+  .msg.bot{align-self:flex-start;background:var(--tf-seafeed-soft);border-bottom-left-radius:var(--radius-sm)}
   .msg.err{align-self:flex-start;background:#fbeceb;color:var(--tf-red)}
-  .msg p{margin:0 0 6px}.msg p:last-child{margin:0}.msg ul{margin:4px 0 6px;padding-left:20px}
+  .msg p{margin:0 0 6px}.msg p:last-child{margin:0}.msg ul{margin:4px 0 6px;padding-left:18px}.msg li{margin:2px 0}
   .msg .when{display:block;color:var(--text-muted);font-size:11px;margin-top:6px}
-  .starters{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 12px}
-  .starters button{font:inherit;font-size:12.5px;border:1px solid var(--border-default);background:var(--tf-white);color:var(--text-body);border-radius:999px;padding:6px 12px;cursor:pointer}
-  .starters button:hover{border-color:var(--tf-seafeed)}
-  form{display:flex;gap:8px;padding:12px 14px;border-top:1px solid var(--border-subtle)}
-  textarea,input{font:inherit;flex:1;border:1px solid var(--border-default);border-radius:var(--radius-sm);padding:8px 10px;color:var(--text-body);background:var(--tf-white);resize:none}
-  button.send{font:inherit;font-weight:700;background:var(--tf-seafeed);color:#fff;border:0;border-radius:var(--radius-sm);padding:8px 16px;cursor:pointer}
+  .welcome{display:flex;flex-direction:column;gap:7px}
+  .welcome .label{margin:0 0 2px;font-family:var(--font-display);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)}
+  .welcome button{font:inherit;font-size:13px;text-align:left;border:1px solid var(--border-subtle);background:var(--tf-white);color:var(--text-body);border-radius:var(--radius-md);padding:8px 12px;cursor:pointer;line-height:1.4}
+  .welcome button:hover{border-color:var(--tf-seafeed);background:var(--tf-seafeed-soft)}
+  form{flex:none;display:flex;align-items:flex-end;gap:8px;padding:10px;border-top:1px solid var(--border-subtle);background:var(--tf-white)}
+  textarea{font:inherit;font-size:13.5px;flex:1;min-width:0;height:42px;max-height:120px;border:1px solid var(--border-default);border-radius:var(--radius-md);padding:10px 12px;color:var(--text-body);background:var(--tf-white);resize:none;line-height:1.45;overflow-y:auto}
+  textarea:focus{outline:none;border-color:var(--tf-seafeed);box-shadow:0 0 0 3px rgba(58,169,137,.15)}
+  button.send{font:inherit;font-weight:700;height:42px;background:var(--tf-seafeed);color:#fff;border:0;border-radius:var(--radius-md);padding:0 18px;cursor:pointer;flex:none}
   button.send:disabled{opacity:.6;cursor:default}
-  .link{font:inherit;font-size:12px;color:var(--text-muted);background:none;border:0;text-decoration:underline;cursor:pointer;padding:0}
-  .foot{color:var(--text-muted);font-size:11.5px;margin:10px 2px 0}
+  .foot{flex:none;color:var(--text-muted);font-size:11px;line-height:1.45;margin:8px 2px 0}
   .dots::after{content:"…";animation:d 1.2s steps(3,end) infinite}
   @keyframes d{0%{content:"."}33%{content:".."}66%{content:"…"}}
-  @media (max-width:480px){.msg{max-width:100%}form{flex-direction:column}}
+  @media (max-width:480px){.wrap{padding:12px}.msg{max-width:100%}.sub{display:none}}
 </style>
 </head>
 <body>
@@ -60,19 +64,18 @@
   <div class="head">
     <div>
       <h1>LEL Assistant</h1>
-      <p class="sub">Ask about the Project's mobs, figures and methods. Answers come from the same data as these portal pages.</p>
+      <p class="sub">Questions about mobs, figures and methods, answered from the portal's data.</p>
     </div>
-    <button class="link" id="reset" type="button">New conversation</button>
+    <button class="reset" id="reset" type="button">New chat</button>
   </div>
   <div class="card">
     <div class="log" id="log" aria-live="polite"></div>
-    <div class="starters" id="starters"></div>
     <form id="ask-form">
-      <textarea id="q" rows="2" maxlength="2000" placeholder="Ask a question, e.g. how is Bowood tracking this week?" aria-label="Your question"></textarea>
+      <textarea id="q" rows="1" maxlength="2000" placeholder="Ask a question…" aria-label="Your question"></textarea>
       <button class="send" id="send" type="submit">Ask</button>
     </form>
   </div>
-  <p class="foot">Abatement, CO2e and intensity figures are modelled, not measured at the animal. The assistant reads the Project's public data only and cannot change anything. Questions are answered by Google Gemini on its free tier, so Google may use them to improve its products: don't type personal or confidential details. Check important figures on the portal pages.</p>
+  <p class="foot">Answered by Google Gemini (free tier) from the Project's public data; Google may use questions to improve its products, so don't enter personal or confidential details. Abatement figures are modelled. Check key figures on the portal pages.</p>
 </div>
 <script>
 (function(){
@@ -119,27 +122,34 @@
     var p = iso.split("-"), m = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
     return +p[2] + " " + m[+p[1] - 1] + " " + p[0];
   }
+  // Empty conversation: suggested questions sit at the top of the conversation area.
   function showStarters(){
-    var box = document.getElementById("starters"); box.innerHTML = "";
+    var old = document.getElementById("welcome"); if (old) old.remove();
     if (history.length) return;
+    var box = document.createElement("div"); box.className = "welcome"; box.id = "welcome";
+    box.innerHTML = '<p class="label">Try asking</p>';
     STARTERS.forEach(function(s){
       var b = document.createElement("button"); b.type = "button"; b.textContent = s;
       b.onclick = function(){ q.value = s; ask(); };
       box.appendChild(b);
     });
+    log.insertBefore(box, log.firstChild);
   }
+  // The question box grows with the text, up to about five lines.
+  function fit(){ q.style.height = "42px"; q.style.height = Math.min(q.scrollHeight + 2, 120) + "px"; }
+  q.addEventListener("input", fit);
   // A failed question comes off the conversation and goes back in the box, so it can be re-sent.
   function undo(text){
     history.pop();
     var last = log.querySelector(".msg.user:last-of-type"); if (last) last.remove();
-    q.value = text; showStarters();
+    q.value = text; fit(); showStarters();
   }
   function ask(){
     var text = q.value.trim();
     if (!text || send.disabled) return;
     if (!ASSISTANT_URL) { add("err", "The assistant service is not set up yet."); return; }
     history.push({ role: "user", content: text });
-    add("user", esc(text)); q.value = ""; showStarters();
+    add("user", esc(text)); q.value = ""; fit(); showStarters();
     var wait = add("bot", '<span class="dots">Looking at the data</span>');
     send.disabled = true;
     fetch(ASSISTANT_URL.replace(/\/$/, "") + "/chat", {
