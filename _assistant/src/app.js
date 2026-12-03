@@ -3,11 +3,13 @@
 // set, or Gemini fails or hits its free limit, it falls back to the free Cloudflare Workers AI model
 // (the AI binding). Read-only: it never writes to ArcGIS.
 //
-// POST /chat   {"code": "<staff access code>", "messages": [{"role": "user"|"assistant", "content": "..."}]}
+// POST /chat   {"messages": [{"role": "user"|"assistant", "content": "..."}]}
 //          ->  {"answer": "..."}  or  {"error": "..."}
 // GET  /health ->  {"ok": true, "snapshot_as_of": "...", "engine": "gemini" | "workers-ai"}
 //
-// Secrets (set in Cloudflare, never in GitHub or the page): STAFF_CODE, GEMINI_API_KEY.
+// Secret (set in Cloudflare, never in GitHub or the page): GEMINI_API_KEY.
+// No staff access code since 3 Dec 2026 (Jono): any visitor to the Staff Portal can ask. Misuse is limited
+// by the origin check and the per-IP hourly limit, and the Gemini key has no billing, so it can't run up costs.
 // Vars (wrangler.toml): ALLOWED_ORIGINS (comma separated), GEMINI_MODEL (Gemini model id),
 // MODEL (Workers AI fallback model id).
 // Binding (wrangler.toml): AI.
@@ -54,14 +56,6 @@ function limited(ip, now) {
   recent.push(now);
   hits.set(ip, recent);
   return recent.length > RATE_LIMIT;
-}
-
-// Equal-time string compare, so the access code can't be guessed from response timing.
-function same(a, b) {
-  a = String(a || ""); b = String(b || "");
-  let d = a.length ^ b.length;
-  for (let i = 0; i < Math.max(a.length, b.length); i++) d |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
-  return d === 0;
 }
 
 export function cleanMessages(messages) {
@@ -135,7 +129,6 @@ export default {
 
     let body;
     try { body = await request.json(); } catch { return json({ error: "Bad request." }, 400, headers); }
-    if (!env.STAFF_CODE || !same(body.code, env.STAFF_CODE)) return json({ error: "Wrong staff access code." }, 401, headers);
     const messages = cleanMessages(body.messages);
     if (!messages) return json({ error: "Ask a question first." }, 400, headers);
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";

@@ -8,7 +8,7 @@
   Embed in the Staff Portal home page with an iframe, like the other *-embed.html pages.
   The page itself holds no key: it sends questions to the assistant service in _assistant/
   (a Cloudflare Worker), which reads the Project's public data layers and answers with
-  Google Gemini (free tier), falling back to Cloudflare's free Workers AI. Staff enter the shared staff access code once; it is remembered in this browser.
+  Google Gemini (free tier), falling back to Cloudflare's free Workers AI. No access code is needed (Jono, 3 Dec 2026).
   Set ASSISTANT_URL below once the service is deployed.
 -->
 <title>LEL Assistant</title>
@@ -67,16 +67,12 @@
   <div class="card">
     <div class="log" id="log" aria-live="polite"></div>
     <div class="starters" id="starters"></div>
-    <form id="code-form" hidden>
-      <input id="code" type="password" placeholder="Staff access code" autocomplete="current-password" aria-label="Staff access code">
-      <button class="send" type="submit">Save</button>
-    </form>
     <form id="ask-form">
       <textarea id="q" rows="2" maxlength="2000" placeholder="Ask a question, e.g. how is Bowood tracking this week?" aria-label="Your question"></textarea>
       <button class="send" id="send" type="submit">Ask</button>
     </form>
   </div>
-  <p class="foot">Abatement, CO2e and intensity figures are modelled, not measured at the animal. The assistant reads the Project's public data only and cannot change anything. Questions are answered by Google Gemini on its free tier, so Google may use them to improve its products: don't type personal or confidential details. Check important figures on the portal pages. <button class="link" id="forget" type="button">Change access code</button></p>
+  <p class="foot">Abatement, CO2e and intensity figures are modelled, not measured at the animal. The assistant reads the Project's public data only and cannot change anything. Questions are answered by Google Gemini on its free tier, so Google may use them to improve its products: don't type personal or confidential details. Check important figures on the portal pages.</p>
 </div>
 <script>
 (function(){
@@ -94,14 +90,11 @@
     "How do the farms compare with their controls?",
     "What does bromoform dose mean?"
   ];
-  var KEY = "lel-assistant-code";
   var history = [];
   var log = document.getElementById("log"), q = document.getElementById("q"), send = document.getElementById("send");
-  var askForm = document.getElementById("ask-form"), codeForm = document.getElementById("code-form");
-
-  function store(k, v){ try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
-  function read(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
-  var code = read(KEY);
+  var askForm = document.getElementById("ask-form");
+  // The old staff access code is no longer used; clear any copy this browser kept.
+  try { localStorage.removeItem("lel-assistant-code"); } catch (e) {}
 
   function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
   // Small, safe Markdown: escape first, then bold, bullet lists and paragraphs.
@@ -135,11 +128,6 @@
       box.appendChild(b);
     });
   }
-  function needCode(msg){
-    codeForm.hidden = false; askForm.hidden = true;
-    if (msg) add("err", esc(msg));
-    document.getElementById("code").focus();
-  }
   // A failed question comes off the conversation and goes back in the box, so it can be re-sent.
   function undo(text){
     history.pop();
@@ -150,14 +138,13 @@
     var text = q.value.trim();
     if (!text || send.disabled) return;
     if (!ASSISTANT_URL) { add("err", "The assistant service is not set up yet."); return; }
-    if (!code) { needCode(); return; }
     history.push({ role: "user", content: text });
     add("user", esc(text)); q.value = ""; showStarters();
     var wait = add("bot", '<span class="dots">Looking at the data</span>');
     send.disabled = true;
     fetch(ASSISTANT_URL.replace(/\/$/, "") + "/chat", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code: code, messages: history })
+      body: JSON.stringify({ messages: history })
     }).then(function(res){
       return res.json().catch(function(){ return {}; }).then(function(body){ return { status: res.status, body: body }; });
     }).then(function(r){
@@ -168,7 +155,6 @@
         return;
       }
       undo(text);
-      if (r.status === 401) { code = null; store(KEY, null); needCode(r.body.error || "Wrong staff access code."); return; }
       add("err", esc(r.body.error || "Something went wrong. Please try again."));
     }).catch(function(){
       wait.remove(); undo(text);
@@ -178,18 +164,9 @@
 
   askForm.addEventListener("submit", function(e){ e.preventDefault(); ask(); });
   q.addEventListener("keydown", function(e){ if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } });
-  codeForm.addEventListener("submit", function(e){
-    e.preventDefault();
-    var v = document.getElementById("code").value.trim(); if (!v) return;
-    code = v; store(KEY, v); codeForm.hidden = true; askForm.hidden = false;
-    document.getElementById("code").value = "";
-    if (q.value.trim()) ask(); else q.focus();
-  });
-  document.getElementById("forget").onclick = function(){ code = null; store(KEY, null); needCode(); };
   document.getElementById("reset").onclick = function(){ history = []; log.innerHTML = ""; showStarters(); q.focus(); };
 
   showStarters();
-  if (!code) needCode();
 })();
 </script>
 </body>
