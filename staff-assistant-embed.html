@@ -11,7 +11,7 @@
   Google Gemini (free tier), falling back to Cloudflare's free Workers AI. No access code is needed (Jono, 3 Dec 2026).
   Set ASSISTANT_URL below once the service is deployed.
 -->
-<title>LEL Assistant</title>
+<title>Bobbie</title>
 <style>
   :root{
     --tf-navy-900:#041221; --tf-slate-200:#dbe3e9; --tf-slate-300:#c4d0d9; --tf-slate-600:#5d6d79;
@@ -25,7 +25,7 @@
   *{box-sizing:border-box} [hidden]{display:none !important}
   html,body{height:100%}
   body{margin:0;background:var(--surface-page);color:var(--text-body);font-family:var(--font-body);font-size:14px;line-height:1.55}
-  /* One full-height column: header, conversation (the only part that scrolls), question box, footnote.
+  /* One full-height column: header, conversation (the only part that scrolls), question box.
      Works in its own tab and inside the Home page's pop-up panel. */
   .wrap{height:100%;max-width:760px;margin:0 auto;padding:16px;display:flex;flex-direction:column}
   .head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex:none}
@@ -53,7 +53,6 @@
   textarea:focus{outline:none;border-color:var(--tf-seafeed);box-shadow:0 0 0 3px rgba(58,169,137,.15)}
   button.send{font:inherit;font-weight:700;height:42px;background:var(--tf-seafeed);color:#fff;border:0;border-radius:var(--radius-md);padding:0 18px;cursor:pointer;flex:none}
   button.send:disabled{opacity:.6;cursor:default}
-  .foot{flex:none;color:var(--text-muted);font-size:11px;line-height:1.45;margin:8px 2px 0}
   .dots::after{content:"…";animation:d 1.2s steps(3,end) infinite}
   @keyframes d{0%{content:"."}33%{content:".."}66%{content:"…"}}
   @media (max-width:480px){.wrap{padding:12px}.msg{max-width:100%}.sub{display:none}}
@@ -63,7 +62,7 @@
 <div class="wrap">
   <div class="head">
     <div>
-      <h1>LEL Assistant</h1>
+      <h1>Bobbie</h1>
       <p class="sub">Questions about mobs, figures and methods, answered from the portal's data.</p>
     </div>
     <button class="reset" id="reset" type="button">New chat</button>
@@ -75,7 +74,6 @@
       <button class="send" id="send" type="submit">Ask</button>
     </form>
   </div>
-  <p class="foot">Answered by Google Gemini (free tier) from the Project's public data; Google may use questions to improve its products, so don't enter personal or confidential details. Abatement figures are modelled. Check key figures on the portal pages.</p>
 </div>
 <script>
 (function(){
