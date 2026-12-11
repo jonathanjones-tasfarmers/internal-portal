@@ -59,7 +59,7 @@ MESSAGES = [
     "Results are early and indicative: mobs are not randomised and no full finishing period exists yet"]
 NEXT = [
     "Cohort 2 at both reporting farms builds to a 30-day matched window",
-    "Farm 3 automatic weighing and first growth data",
+    "Farm 3 automatic weighing now running on both mobs: first growth figures once 14 days of weights are in",
     "Measured methane to test the modelled abatement",
     "A full finishing period before conclusions on economic feasibility"]
 MILESTONES = [  # number, name, period, deliverables, funding, chip, status, note
