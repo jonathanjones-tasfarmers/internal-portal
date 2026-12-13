@@ -46,7 +46,7 @@ COHORTS = {
     ("eb", 2): dict(farm="Farm 2", open=True, head=203, mobs="about 200 KleenGrow and 190 standard head", start="2026-10-28",
         gnote="Cohort 2 began with re-drafted mobs at near-identical start weights."),
     ("trt", 1): dict(farm="Farm 3", open=True, head=356, mobs="about 360 KleenGrow and 400 standard head", start=None, onboarding=True,
-        gnote="No growth data yet. Weight and ADG will appear once automatic weighing is installed."),
+        gnote="Automatic weighing installed in December 2026. ADG will appear once both mobs have 14 days of weights."),
 }
 REGISTER = [  # farm, cohort, head (rounded), status chip, status label
     ("Farm 1", 1, "160 / 160", "done", "COMPLETE"), ("Farm 1", 2, "160 / 160", "live", "IN PROGRESS"),
@@ -118,17 +118,21 @@ def build_cohort(D, f, c, cfg):
             n += 1
             if p[2] > q[3]: up += 1
             elif q[2] > p[3]: dn += 1
-        if wd:
-            a, b = S["seafeed"][wd[-1]], S["control"][wd[-1]]
+        # Latest day where BOTH mobs have an ADG: a new mob has weights before it
+        # has 14 days for an ADG (Woodford control, Dec 2026), and the build crashed
+        # subtracting None.
+        both = [x for x in wd if S["seafeed"][x][1] is not None and S["control"][x][1] is not None]
+        if both:
+            a, b = S["seafeed"][both[-1]], S["control"][both[-1]]
             out["adg"] = dict(diff=round(a[1] - b[1]), k=round(a[1]), c=round(b[1]), lab="14-day ADG, KleenGrow vs control",
                               note=f"bands overlapped on {n - up - dn} of {n} days" if n else "Not yet a matched window")
         out["growth"] = None
         out["days"] = len(wd)
         if cfg.get("onboarding"):
             out["chip"], out["label"] = "live", "ONBOARDING"
-            out["status"] = f"Lick blocks in use · {cfg['mobs']} · automatic weighing not yet installed"
-            out["verdict"] = ("Too early to report a result. Automatic weighing is not yet installed, so there is no growth data, "
-                              "and no modelled abatement until liveweight is available. Intake so far is "
+            out["status"] = f"Lick blocks in use · {cfg['mobs']} · automatic weighing installed December 2026"
+            out["verdict"] = ("Too early to report a result. Automatic weighing started in December 2026, so growth "
+                              "figures need more weeks of data. Intake so far is "
                               + (f"{pct}% of the model dose, provisional." if pct is not None else "not yet recorded."))
             out["cost"] = "Cost cannot be compared with gain until weight data exists."
         else:
