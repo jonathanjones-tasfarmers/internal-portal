@@ -384,6 +384,20 @@ th,td,ul.tick li,table.stk tr{border-color:var(--glass-line)}
 /* text verdict tiles (Government page) keep a reading size */
 .page>.grid:first-of-type>.kpi .v.txt{font-size:19px;line-height:1.35;white-space:normal;letter-spacing:0}
 @media print{html{background:#fff}.card{background:#fff;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid #dde4ea}}
+/* ===== Emissions per kg of weight gained (16 Dec 2026) =====
+   Same card on the Governance, Government and Staff Portal pages and the public Data page:
+   "x% less", then Control and KleenGrow on one scale. The Summary's emissions row now has four
+   cards (g3x): wide = 4 across, tablet = feature card on top then 3, phone = stacked. */
+#p1 .grid.g3.g3x{grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr))}
+@media(min-width:901px) and (max-width:1180px){#p1 .grid.g3.g3x{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:900px){#p1 .grid.g3.g3x{grid-template-columns:minmax(0,1fr)}}
+.ibars{order:4;margin-top:14px;max-width:560px;width:100%}
+.ib{display:grid;grid-template-columns:84px minmax(0,1fr) 40px;align-items:center;gap:10px;margin:7px 0;font-size:13px;color:var(--ink)}
+.ib b{display:block;height:10px;border-radius:999px;background:rgba(4,18,33,.07);overflow:hidden}
+.ib i{display:block;height:100%;border-radius:999px;background:#a9b8c4}
+.ib i.k{background:var(--green)}.ib i.k.bad{background:var(--coral)}
+.ib em{font-style:normal;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.ib-u{font-size:12px;color:var(--muted);margin-top:6px}
 </style>
 </head>
 <body>
@@ -419,10 +433,11 @@ th,td,ul.tick li,table.stk tr{border-color:var(--glass-line)}
   <h2>Summary</h2>
   <p class="sub" id="verdict"></p>
   <h3 class="sec">Emissions outcome (modelled)</h3>
-  <div class="grid g3">
+  <div class="grid g3 g3x">
     <div class="card kpi"><div class="t">Modelled Methane Abatement</div><div class="v" data-f="ab_v"></div><div class="d" data-f="ab_d"></div></div>
     <div class="card kpi"><div class="t">Intake Against Dose</div><div class="v" data-f="dose_v"></div><div class="d" data-f="dose_d"></div></div>
     <div class="card kpi"><div class="t">CO₂e Abated, Whole Mob</div><div class="v" data-f="co2_v"></div><div class="d" data-f="co2_d"></div></div>
+    <div class="card kpi"><div class="t">Emissions per kg of weight gained</div><div class="v" data-f="it_v"></div><div class="d" data-f="it_s"></div><div class="n" data-f="it_n"></div></div>
   </div>
   <h3 class="sec">Growth and cost checks</h3>
   <div class="grid g3">
@@ -472,9 +487,8 @@ th,td,ul.tick li,table.stk tr{border-color:var(--glass-line)}
     <div class="card kpi"><div class="t">Bromoform Dose</div><div class="v" data-f="dz_v"></div><div class="d" data-f="dz_d"></div></div>
     <div class="card kpi"><div class="t">Intake Per Kg Liveweight</div><div class="v" data-f="gk_v"></div><div class="d" data-f="gk_d"></div></div>
   </div>
-  <div class="grid g2">
-    <div class="card kpi"><div class="t">Emissions Intensity, KleenGrow</div><div class="v" data-f="ei_v"></div><div class="d" data-f="ei_d"></div></div>
-    <div class="card kpi"><div class="t">Emissions Intensity, Control</div><div class="v" data-f="ec_v"></div><div class="d" data-f="ec_d"></div></div>
+  <div class="grid g1">
+    <div class="card kpi int-card"><div class="t">Emissions per kg of weight gained</div><div class="v" data-f="it_v"></div><div class="d" data-f="it_d"></div><div class="ibars" data-f="it_b"></div><div class="n" data-f="it_n"></div></div>
   </div>
   <div class="grid g1">
     <div class="card"><h4 id="inttitle">Block intake per head (g/day)</h4><div class="chart"><canvas id="c_int"></canvas></div></div>
@@ -1093,21 +1107,36 @@ const DOSE_CAP=35.7;
     :{gk_v:none,gk_d:why,gk_n:['']});
 }));
 
-/* ===== Emissions intensity per kg of liveweight gain (added 24 Nov 2026, Jock's request via Jono) =====
-   int rows: {treatment: {day: [baseline, after abatement]}} in kg CO2e per kg gain, over the same days as the
-   mob's weight gain. Each day's figure already covers the whole window, so open and closed cohorts both show
-   the latest day that has one. */
+/* ===== Emissions per kg of weight gained (24 Nov 2026; one comparison card since 16 Dec 2026) =====
+   int rows: {treatment: {day: [baseline, after abatement, weight gain kg/head, days]}} in kg CO2e per kg
+   gain, over the same days as the mob's weight gain. Each day's figure covers the whole window, so open
+   and closed cohorts both show the latest day that has one. Shown only once both mobs have 28+ days and
+   gain 0.3+ kg/day, the same rule as the public Data page: the figure divides by weight gain, so a short
+   window or a stalled mob gives a meaningless number (14 Dec: 30.1 vs 4.4). */
+const INT_MIN_DAYS=28, INT_MIN_ADG=0.3;
+function intBars(c,k){const m=Math.max(c,k)||1,bad=k>c?' bad':'';
+  return `<div class="ib"><span>Control</span><b><i style="width:${(c/m*100).toFixed(1)}%"></i></b><em>${c.toFixed(1)}</em></div>`+
+    `<div class="ib"><span>KleenGrow</span><b><i class="k${bad}" style="width:${(k/m*100).toFixed(1)}%"></i></b><em>${k.toFixed(1)}</em></div>`+
+    `<div class="ib-u">kg CO₂e per kg of weight gained</div>`}
+function intWhy(s,k){
+  if(!s||!k)return 'Needs at least 14 days of weight gain in both mobs';
+  if([s,k].some(r=>r.v[3]!=null&&r.v[3]<INT_MIN_DAYS))return `Not shown yet: needs ${INT_MIN_DAYS} days of weight data in both mobs`;
+  if([s,k].some(r=>r.v[2]!=null&&r.v[3]&&r.v[2]/r.v[3]<INT_MIN_ADG))return `Not shown: a mob is gaining under ${INT_MIN_ADG} kg a day, so the figure would mislead`;
+  return null}
 ['bw','eb','trt'].forEach(f=>[1,2].forEach(c=>{
   const K=CFG[f].K&&CFG[f].K[c], I=D[f]&&D[f]['int'+c];
   if(!K)return;
   const open=OPEN[f]&&OPEN[f].coh==c;
   const last=t=>{const d=I&&I[t]?Object.keys(I[t]).sort():[];return d.length?{d:d[d.length-1],v:I[t][d[d.length-1]]}:null};
   const s=last('seafeed'), k=last('control'), when=r=>open?`Latest, ${fdt(r.d)}`:`End of cohort, ${fdt(r.d)}`;
-  const why=['Needs at least 14 days of weight gain'], note='Modelled methane over the same days as the weight gain, as CO₂e (GWP100 28), divided by that gain. Baseline methane is modelled from liveweight, so this mostly reflects growth. Project period only, not a whole-of-life footprint.';
-  Object.assign(K,s?{ei_v:[`${s.v[1].toFixed(1)} <small>kg CO₂e/kg gain</small>`],ei_d:[`${when(s)} · ${s.v[0].toFixed(1)} with no abatement`],ei_n:[note]}
-    :{ei_v:['—'],ei_d:why,ei_n:['']});
-  Object.assign(K,k?{ec_v:[`${k.v[0].toFixed(1)} <small>kg CO₂e/kg gain</small>`],ec_d:[when(k)],ec_n:['Control mob on the standard block, no abatement modelled.']}
-    :{ec_v:['—'],ec_d:why,ec_n:['']});
+  const note='Modelled methane over the same days as each mob\'s weight gain, as CO₂e (GWP100 28), divided by that gain. KleenGrow is after the modelled reduction; Control is on the standard block. Shown once both mobs have 28+ days of weight data and gain at least 0.3 kg a day. Project period only, not a whole-of-life footprint.';
+  const why=intWhy(s,k);
+  if(why){Object.assign(K,{it_v:['—'],it_d:[why],it_s:[why],it_b:[''],it_n:[note]});return}
+  const kN=s.v[1], cv=k.v[0], r=Math.round((kN-cv)/cv*100), word=r<0?'less':r>0?'more':'no different';
+  Object.assign(K,{it_v:[`${Math.abs(r)}% <small>${word}</small>`,r>0?'bad':''],
+    it_d:[`KleenGrow vs Control · ${when(s)}`],
+    it_s:[`${kN.toFixed(1)} vs ${cv.toFixed(1)} kg CO₂e per kg gained`],
+    it_b:[intBars(cv,kN)],it_n:[note]});
 }));
 
 /* sentence case for tile labels (data strings use Title Case); names, months and acronyms keep their capitals */

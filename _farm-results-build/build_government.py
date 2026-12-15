@@ -100,8 +100,19 @@ def build_cohort(D, f, c, cfg):
         k = sorted(r)
         return (k[-1], r[k[-1]]) if k else None
     s, k = lastI("seafeed"), lastI("control")
+    # Shown only once both mobs have 28+ days and gain 0.3+ kg/day (16 Dec 2026), the same rule as
+    # the public Data page; rows from before then carry no gain/days and are shown as they are.
+    why = None
+    if not (s and k):
+        why = "Needs at least 14 days of weight gain in both mobs"
+    else:
+        rows = [s[1], k[1]]
+        if any(len(r) > 3 and r[3] is not None and r[3] < 28 for r in rows):
+            why = "Not shown yet: needs 28 days of weight data in both mobs"
+        elif any(len(r) > 3 and r[2] is not None and r[3] and r[2] / r[3] < 0.3 for r in rows):
+            why = "Not shown: a mob is gaining under 0.3 kg a day, so the figure would mislead"
     out["ei"] = dict(k=(round(s[1][1], 1) if s else None), k0=(round(s[1][0], 1) if s else None),
-                     c=(round(k[1][0], 1) if k else None), when=(fdt(s[0]) if s else None))
+                     c=(round(k[1][0], 1) if k else None), when=(fdt(s[0]) if s else None), why=why)
 
     # growth series: [date, kleengrow weight, adg, lo, hi, control weight, adg, lo, hi]
     dates = sorted(set(S["seafeed"]) | set(S["control"]))

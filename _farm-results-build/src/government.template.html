@@ -40,9 +40,12 @@ __STYLE__
 <section class="page on" id="p1">
   <h2>Summary</h2>
   <p class="verdict" id="verdict"></p>
-  <div class="grid g4">
+  <div class="grid g3">
     <div class="card kpi"><div class="t">Modelled methane abatement</div><div class="v" id="s_ab"></div><div class="d" id="s_ab_d"></div></div>
     <div class="card kpi"><div class="t">CO₂e abated, KleenGrow mob</div><div class="v" id="s_co2"></div><div class="d" id="s_co2_d"></div></div>
+    <div class="card kpi"><div class="t">Emissions per kg of weight gained</div><div class="v" id="s_it"></div><div class="d" id="s_it_d"></div></div>
+  </div>
+  <div class="grid g2">
     <div class="card kpi"><div class="t" id="s_g_t"></div><div class="v ctl" id="s_g"></div><div class="d" id="s_g_d"></div></div>
     <div class="card kpi"><div class="t">Cost against gain</div><div class="v txt" id="s_cost"></div></div>
   </div>
@@ -56,9 +59,8 @@ __STYLE__
     <div class="card kpi"><div class="t">CO₂e abated, KleenGrow mob</div><div class="v" id="e_co2"></div><div class="d" id="e_co2_d"></div></div>
     <div class="card kpi"><div class="t">Intake against the model dose</div><div class="v" id="e_pct"></div><div class="d">Share of the dose the methane model assumes</div></div>
   </div>
-  <div class="grid g2">
-    <div class="card kpi"><div class="t">Emissions intensity, KleenGrow</div><div class="v" id="e_ei"></div><div class="d" id="e_ei_d"></div></div>
-    <div class="card kpi"><div class="t">Emissions intensity, control</div><div class="v ctl" id="e_ec"></div><div class="d">Standard block, no abatement modelled</div></div>
+  <div class="grid g1">
+    <div class="card kpi"><div class="t">Emissions per kg of weight gained</div><div class="v" id="e_it"></div><div class="d" id="e_it_d"></div><div class="ibars" id="e_it_b"></div></div>
   </div>
   <div class="grid g1">
     <div class="card"><h4>Modelled methane abatement over time (%)</h4><div class="chart"><canvas id="c_ab"></canvas></div></div>
@@ -141,8 +143,16 @@ function render(){
   $('esub').textContent=e.n?`${e.n} days of modelled emissions, to ${e.to}.`:'No modelled emissions yet.';
   $('e_ab').innerHTML=ab;$('e_co2').innerHTML=co2;$('e_co2_d').textContent=e.co2!=null?'Modelled, GWP100 28':'Needs liveweight data';
   $('e_pct').innerHTML=e.pct!=null?`${e.pct} <small>%</small>`:'—';
-  $('e_ei').innerHTML=ei.k!=null?`${ei.k} <small>kg CO₂e/kg gain</small>`:'—';$('e_ei_d').textContent=ei.k!=null?`${ei.when} · ${ei.k0} with no abatement`:'Needs at least 14 days of weight gain';
-  $('e_ec').innerHTML=ei.c!=null?`${ei.c} <small>kg CO₂e/kg gain</small>`:'—';
+  // Emissions per kg of weight gained (16 Dec 2026): "x% less", then Control and KleenGrow on one scale.
+  {const ok=!ei.why&&ei.k!=null&&ei.c,r=ok?Math.round((ei.k-ei.c)/ei.c*100):0,w=r<0?'less':r>0?'more':'no different';
+   const val=ok?`${Math.abs(r)}% <small>${w}</small>`:'—';
+   ['s_it','e_it'].forEach(id=>{$(id).innerHTML=val;$(id).classList.toggle('bad',r>0)});
+   $('s_it_d').textContent=ok?`${ei.k} vs ${ei.c} kg CO₂e per kg gained`:ei.why;
+   $('e_it_d').textContent=ok?`KleenGrow vs control · ${k.open?'latest, ':'end of cohort, '}${ei.when}`:ei.why;
+   const m=ok?Math.max(ei.k,ei.c):1;
+   $('e_it_b').innerHTML=ok?`<div class="ib"><span>Control</span><b><i style="width:${(ei.c/m*100).toFixed(1)}%"></i></b><em>${ei.c.toFixed(1)}</em></div>`+
+     `<div class="ib"><span>KleenGrow</span><b><i class="k${r>0?' bad':''}" style="width:${(ei.k/m*100).toFixed(1)}%"></i></b><em>${ei.k.toFixed(1)}</em></div>`+
+     `<div class="ib-u">kg CO₂e per kg of weight gained, modelled</div>`:'';}
   const es=k.em_series, ed=es.map(r=>r[0]);
   if(es.some(r=>r[1]!=null))line('c_ab',ed,[{l:'Abatement',d:es.map(r=>r[1]),c:G}],'% abatement');else PH('c_ab','No modelled abatement yet: it needs liveweight data.');
   if(es.length)line('c_pct',ed,[{l:'Intake',d:es.map(r=>r[2]),c:G},{l:'Model dose',d:es.map(()=>100),c:'#a9b8c4',w:1.5}],'% of model dose');else PH('c_pct','No intake records yet.');
