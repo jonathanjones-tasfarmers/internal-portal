@@ -113,9 +113,13 @@ def intensity(farm):
     out = {"seafeed": {}, "control": {}}
     if not farm or not HAS_INT:
         return out
+    # weight gain and days ride along (16 Dec 2026) so the page can apply the same rule as the
+    # public Data page: both mobs need 28+ days and 0.3+ kg/day before the comparison is shown.
     for a in query("LEL_Economics_Data", f"farm_name='{farm}' AND {INT_FIELDS[0]} IS NOT NULL",
-                   "calculation_date,treatment," + ",".join(INT_FIELDS), "calculation_date"):
-        out.setdefault(a["treatment"], {})[day(a["calculation_date"])] = [a[INT_FIELDS[0]], a[INT_FIELDS[1]]]
+                   "calculation_date,treatment,weight_gain_kg_per_head,days_of_data," + ",".join(INT_FIELDS),
+                   "calculation_date"):
+        out.setdefault(a["treatment"], {})[day(a["calculation_date"])] = [
+            a[INT_FIELDS[0]], a[INT_FIELDS[1]], a.get("weight_gain_kg_per_head"), a.get("days_of_data")]
     return out
 
 
