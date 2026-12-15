@@ -196,6 +196,10 @@
   .mt-int-value { font-family: var(--font-display); font-size: 14px; font-weight: 700; color: var(--text-heading); text-align: right; }
   .mt-int-value.net { color: var(--tf-seafeed); }
   .mt-empty-line { font-size: 13px; color: var(--text-muted); margin: 4px 0 0; }
+  .mt-int-proj { margin: 0 0 28px; }
+  .mt-int-proj .mt-kpi-value small { font-size: 15px; font-weight: 700; color: var(--text-muted); margin-left: 4px; }
+  .mt-int-proj .mt-kpi-value.bad { color: var(--tf-red); }
+  .mt-int-proj .mt-int { max-width: 560px; margin-top: 12px; }
 
   /* ---- AgScent section (merged in from agscent-methane-portal.html, 2026-11-25) ---- */
 
@@ -352,6 +356,15 @@
     <div class="mt-kpi-card" aria-hidden="true"><p class="mt-kpi-label"><span class="mt-skel mt-skel-md" style="height:9px;"></span></p><p class="mt-kpi-value"><span class="mt-skel mt-skel-lg" style="height:24px;"></span></p></div>
     <div class="mt-kpi-card" aria-hidden="true"><p class="mt-kpi-label"><span class="mt-skel mt-skel-md" style="height:9px;"></span></p><p class="mt-kpi-value"><span class="mt-skel mt-skel-lg" style="height:24px;"></span></p></div>
     <div class="mt-kpi-card" aria-hidden="true"><p class="mt-kpi-label"><span class="mt-skel mt-skel-md" style="height:9px;"></span></p><p class="mt-kpi-value"><span class="mt-skel mt-skel-lg" style="height:24px;"></span></p></div>
+  </div>
+
+  <!-- Emissions per kg of weight gained, whole Project (16 Dec 2026): the pooled figure from the
+       "All Farms" rows, the same number as the public Data page and the Home tile. -->
+  <div class="mt-card mt-int-proj" id="mt-int-proj" style="border-top-color:var(--tf-seafeed);">
+    <p class="mt-kpi-label">Emissions per kg of weight gained, whole Project</p>
+    <p class="mt-kpi-value" id="mt-int-proj-v"><span class="mt-skel mt-skel-lg" style="height:24px;"></span></p>
+    <p class="mt-empty-line" id="mt-int-proj-d"></p>
+    <div class="mt-int" id="mt-int-proj-b"></div>
   </div>
 
   <p class="mt-section-label" style="margin-top:8px;">Farms, current cohorts</p>
@@ -1034,6 +1047,27 @@
   }
 
   loadAll();
+
+  // Emissions per kg of weight gained, whole Project (16 Dec 2026). Uses the pooled figure 04 writes
+  // on the All Farms rows (only groups where both mobs have 28+ days and gain 0.3+ kg/day).
+  q(ECON_URL, { where: "farm_name='" + AGGREGATE_LABEL + "' AND treatment IN ('seafeed','control') AND ch4_intensity_kg_co2e_per_kg_lwg IS NOT NULL",
+      outFields: "treatment,calculation_date,ch4_intensity_kg_co2e_per_kg_lwg,ch4_intensity_cohorts,ch4_intensity_head",
+      orderByFields: "calculation_date DESC", resultRecordCount: "4", f: "json" })
+    .then(function(d){
+      var rows = (d.features || []).map(function(f){ return f.attributes; });
+      var k = rows.filter(function(r){ return r.treatment === 'seafeed'; })[0], c = rows.filter(function(r){ return r.treatment === 'control'; })[0];
+      var vEl = document.getElementById('mt-int-proj-v'), dEl = document.getElementById('mt-int-proj-d'), bEl = document.getElementById('mt-int-proj-b');
+      if (!k || !c || !c.ch4_intensity_kg_co2e_per_kg_lwg) { vEl.textContent = '\u2013'; dEl.textContent = 'Not enough weight data yet.'; return; }
+      var kv = k.ch4_intensity_kg_co2e_per_kg_lwg, cv = c.ch4_intensity_kg_co2e_per_kg_lwg, r = Math.round((kv - cv) / cv * 100), m = Math.max(kv, cv);
+      vEl.innerHTML = Math.abs(r) + '%<small>' + (r < 0 ? 'less' : r > 0 ? 'more' : 'no different') + '</small>';
+      vEl.classList.toggle('bad', r > 0);
+      var n = k.ch4_intensity_cohorts;
+      dEl.textContent = 'KleenGrow vs Control, modelled' + (n ? ', ' + n + ' group' + (n === 1 ? '' : 's') + ' of cattle' : '') + ', as at ' + fmtDate(k.calculation_date) + '.';
+      bEl.innerHTML = [['Control', cv, 'ctl'], ['KleenGrow', kv, 'net']].map(function(i){
+        return '<div class="mt-int-row"><span class="mt-int-label">' + i[0] + '</span><div class="mt-int-track"><div class="mt-int-bar ' + i[2] + '" style="width:' + (i[1] / m * 100).toFixed(1) + '%;"></div></div><span class="mt-int-value ' + i[2] + '">' + i[1].toFixed(1) + '</span></div>';
+      }).join('') + '<p class="mt-empty-line" style="font-size:11.5px;">kg CO2e per kg of liveweight gained</p>';
+    })
+    .catch(function(){ document.getElementById('mt-int-proj-v').textContent = '\u2013'; document.getElementById('mt-int-proj-d').textContent = 'Could not load.'; });
 
 })();
 </script>
