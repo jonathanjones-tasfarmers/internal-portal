@@ -595,6 +595,18 @@
       return data;
     });
   }
+  // Every row, page by page, for layers bigger than the service's per-request limit.
+  function qAll(url, params, offset, acc){
+    offset = offset || 0; acc = acc || [];
+    var p = {}; for (var k in params) p[k] = params[k];
+    p.resultOffset = String(offset); p.resultRecordCount = "1000";
+    return q(url, p).then(function(data){
+      var feats = data.features || [];
+      acc = acc.concat(feats);
+      if ((data.exceededTransferLimit || feats.length === 1000) && feats.length && offset < 50000) return qAll(url, params, offset + feats.length, acc);
+      return { features: acc };
+    });
+  }
   function fmtDateShort(ms){
     return new Date(ms).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
   }
@@ -677,10 +689,12 @@
   function fetchEmissionsHistory(){
     return Promise.all([fetchEmissionsFields(), fetchAssumptions()]).then(function(pre){
     var stored = pre[0], ma = pre[1];
-    return q(EMISSIONS_URL, {
+    // Paged (16 Dec 2026): the public view returns at most 1,000 rows a request. The layer passed
+    // 1,000 rows on 28 Nov, so a single request stopped there and every farm looked 17 days stale.
+    return qAll(EMISSIONS_URL, {
       where: "1=1",
       outFields: ["farm_name,treatment,record_date,intake_g_per_hd_day,abatement_rate,baseline_ch4_g_per_hd_day,methane_abated_g_per_hd_day"].concat(stored).join(','),
-      orderByFields: "record_date ASC", resultRecordCount: "5000", f: "json"
+      orderByFields: "record_date ASC, OBJECTID ASC", f: "json"
     }).then(function(data){
       var byFarm = {}; // { farm: [ {..attrs..}, ... ] }: includes AGGREGATE_LABEL as one of the "farms"
       data.features.forEach(function(f){
