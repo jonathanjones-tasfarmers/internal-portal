@@ -398,6 +398,10 @@ th,td,ul.tick li,table.stk tr{border-color:var(--glass-line)}
 .ib i.k{background:var(--green)}.ib i.k.bad{background:var(--coral)}
 .ib em{font-style:normal;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
 .ib-u{font-size:12px;color:var(--muted);margin-top:6px}
+/* Hover/tap note sits over the cards below it (16 Dec 2026, Jono): each card and grid row paints in
+   order, so a note opening down into the next row was hidden behind it. Lift the active card and row. */
+.grid:hover,.grid:focus-within,.grid:has(.kpi.open){position:relative;z-index:40}
+.kpi:hover,.kpi:focus,.kpi.open{z-index:41}
 </style>
 </head>
 <body>
