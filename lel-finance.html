@@ -225,13 +225,18 @@
   }
 
   /* ---------- needs attention ---------- */
-  var ATTN_ALL = false;
+  var ATTN_OPEN = false;
   function attention() {
     var flags = F.attention(D, DATA);
-    var shown = ATTN_ALL ? flags : flags.slice(0, 4);
-    set("attn", "<span class='t'>Needs attention</span>" + (shown.length ? shown.map(function (f) { return "<span class='flag " + f.c + "'><i></i>" + f.t + "</span>"; }).join("")
-      : "<span class='flag ok'><i></i>Nothing needs attention</span>") + (flags.length > 4 ? "<button class='link' id='attn-more'>" + (ATTN_ALL ? "Show fewer" : "+" + (flags.length - 4) + " more") + "</button>" : ""));
-    if ($("attn-more")) $("attn-more").onclick = function () { ATTN_ALL = !ATTN_ALL; attention(); };
+    var head = "<span class='t'>Needs attention</span>";
+    if (!flags.length) { set("attn", head + "<span class='flag ok'><i></i>Nothing needs attention</span>"); return; }
+    var bad = flags.filter(function (f) { return f.c === "bad"; }).length, watch = flags.length - bad;
+    var sum = (bad ? "<span class='flag bad'><i></i>" + bad + " urgent</span>" : "") +
+      (watch ? "<span class='flag warn'><i></i>" + watch + " to watch</span>" : "");
+    var body = ATTN_OPEN ? flags.map(function (f) { return "<span class='flag " + f.c + "'><i></i>" + f.t + "</span>"; }).join("") : sum;
+    set("attn", head + body + "<button class='link' id='attn-more' aria-expanded='" + ATTN_OPEN + "'>" +
+      (ATTN_OPEN ? "Hide" : "Show all " + flags.length) + "</button>");
+    $("attn-more").onclick = function () { ATTN_OPEN = !ATTN_OPEN; attention(); };
   }
 
   /* ---------- funds: actual and forecast ---------- */
