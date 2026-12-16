@@ -425,9 +425,6 @@ th,td,ul.tick li,table.stk tr{border-color:var(--glass-line)}
     <button data-p="p3">Methane and blocks</button>
     <button data-p="p4g" class="g-only">Cost</button>
     <button data-p="p4p" class="p-only">Cost</button>
-    <button data-p="p6">Pasture</button>
-    <button data-p="p7g" class="g-only">Progress</button>
-    <button data-p="p7p" class="p-only">Progress</button>
   </nav>
 </aside>
 <main>
@@ -568,50 +565,6 @@ th,td,ul.tick li,table.stk tr{border-color:var(--glass-line)}
     <p class="note">The Farm 2 gain rests on a single day's reading and is fragile. Neither farm yet supports a conclusion on economic viability.</p></div>
 </section>
 
-<!-- P5 -->
-<!-- P6 -->
-<section class="page" id="p6">
-  <h2>Pasture and paddocks</h2>
-  <p class="sub" id="p6sub"></p>
-  <div id="p6c"></div>
-</section>
-
-<!-- P7 gov -->
-<section class="page g-only" id="p7g">
-  <h2>Project and next steps</h2>
-  <div class="card" style="margin-bottom:var(--gap)"><h4>Farms and cohorts</h4><table id="reg_g"></table></div>
-  <div class="grid g2">
-    <div class="card"><h4>For the committee to note</h4><ul class="tick" id="notes_g"></ul></div>
-    <div class="card"><h4>Decisions and open questions</h4><ul class="tick" id="dec_g"></ul></div>
-  </div>
-  <div class="card" style="margin-top:var(--gap)"><h4>Milestones against the Grant Deed</h4><table class="ms"></table><p class="note">Status as at 17 November 2026.</p></div>
-</section>
-
-<!-- P7 pub -->
-<section class="page p-only" id="p7p">
-  <h2>Project progress</h2>
-  <div class="grid g4">
-    <div class="card kpi"><div class="t">Farms Reporting</div><div class="v">2</div><div class="d">Of 3 Onboarded</div></div>
-    <div class="card kpi"><div class="t">Completed Cohorts</div><div class="v">2</div><div class="d">One Per Farm</div></div>
-    <div class="card kpi"><div class="t">Cohorts In Progress</div><div class="v ctl">2</div><div class="d">Started 28 Oct and 4 Nov</div></div>
-    <div class="card kpi"><div class="t">Cattle Compared</div><div class="v">700+</div><div class="d">KleenGrow and Standard Combined</div></div>
-  </div>
-  <div class="card" style="margin-bottom:var(--gap)"><h4>Farms and cohorts</h4><table id="reg_p"></table></div>
-  <div class="grid g2">
-    <div class="card"><h4>Key messages so far</h4><ul class="tick">
-      <li><span class="y">→</span>Neither farm shows a consistent growth benefit from KleenGrow</li>
-      <li><span class="y">→</span>KleenGrow cost 41% to 54% less than budgeted</li>
-      <li><span class="y">→</span>Block intake is about half the dose the methane model assumes, so modelled abatement is small</li>
-      <li><span class="p">→</span>Results are early and indicative: mobs are not randomised and no full finishing period exists yet</li></ul></div>
-    <div class="card"><h4>What comes next</h4><ul class="tick">
-      <li><span class="p">→</span>Cohort 2 at both farms builds to a 30-day matched window</li>
-      <li><span class="p">→</span>Farm 3 OptiWeighs now installed on both mobs: first 14 days of weights before growth figures</li>
-      <li><span class="p">→</span>Measured methane to test the modelled abatement</li>
-      <li><span class="p">→</span>A full finishing period before economic conclusions</li></ul></div>
-  </div>
-  <div class="card" style="margin-top:var(--gap)"><h4>Milestones against the Grant Deed</h4><table class="ms"></table><p class="note">Status as at 17 November 2026.</p></div>
-</section>
-
 </main></div>
 
 <script>
@@ -666,34 +619,6 @@ bw:{gov:'Bowood',govFull:'Bowood Farm',pub:'Farm 1',idx:1,
   <tr><td>Days compared</td><td>123</td><td>62</td></tr></table>
   <p class="note">Eastbourne's gain rests on a single day's reading and is fragile. Neither farm yet supports a conclusion on economic viability.</p>`,
  net:[[-31.55,-18.40,-14.10],C], dose:[53.2,63.9], bud:[59,46],
- p6sub:'Context for the growth result: season and pasture explain much of the gain in both mobs.',
- p6g:`<div class="grid g12">
-    <div class="card"><h4>Paddock map</h4>
-      <div class="map">
-        <svg viewBox="0 0 400 300" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><rect width="400" height="300" fill="#eef5f1"/>
-          <g fill="#cfe8dc" stroke="#5fae8e" stroke-width="1"><path d="M20 30 L120 20 L135 90 L35 100Z"/><path d="M135 90 L120 20 L215 15 L225 85Z"/><path d="M225 85 L215 15 L310 25 L320 95Z"/><path d="M35 100 L135 90 L150 170 L45 185Z" fill="#9fd3bb"/><path d="M150 170 L135 90 L225 85 L240 165Z" fill="#7cc2a3"/><path d="M240 165 L225 85 L320 95 L335 170Z"/><path d="M45 185 L150 170 L160 255 L55 270Z"/><path d="M160 255 L150 170 L240 165 L250 250Z" fill="#9fd3bb"/><circle cx="300" cy="225" r="42"/><circle cx="365" cy="60" r="28"/></g>
-          <circle cx="190" cy="135" r="6" fill="#3aa989" stroke="#fff" stroke-width="1.5"/><circle cx="102" cy="225" r="6" fill="#041221" stroke="#fff" stroke-width="1.5"/></svg>
-      </div>
-      <div class="legend"><span><i style="background:#3aa989"></i>KleenGrow unit</span><span><i style="background:#041221"></i>Control unit</span></div>
-      </div>
-    <div>
-      <div class="grid g2" style="margin-bottom:var(--gap)">
-        <div class="card kpi"><div class="t">ADG Jun to Aug</div><div class="v ctl">592 <small>g</small></div><div class="d">Per Day</div></div>
-        <div class="card kpi"><div class="t">ADG Sep to Nov</div><div class="v">1,410 <small>g</small></div><div class="d">Per Day</div></div>
-      </div>
-      <div class="card"><h4>Season context, Cohort 1</h4>
-        <table><tr><th>Measure</th><th>Jun to Aug</th><th>Sep to 3 Nov</th></tr><tr><td>Mean temperature (°C)</td><td>9.4</td><td>12.1</td></tr><tr><td>Rainfall per fortnight (mm)</td><td>49</td><td>32</td></tr><tr><td>Greenness (NDVI)</td><td>0.74</td><td>0.88</td></tr></table>
-        <p class="note">A greener paddock did not mean faster gain between mobs (rank correlation +0.23, 19 readings, not significant). KleenGrow paddocks were slightly less green on 10 of 11 paired scenes, from only 4 pairings.</p></div>
-    </div>
-  </div>
-  <div class="card"><h4>Pasture quality</h4><div class="ph">Not yet available: crude protein, aNDF and metabolisable energy by mob (two {n} samples, 4 Nov).</div></div>`,
- p6p:`<div class="grid g2">
-    <div class="card"><h4>Season and gain, {n} Cohort 1</h4>
-      <table><tr><th>Measure</th><th>Jun to Aug</th><th>Sep to 3 Nov</th></tr><tr><td>Average daily gain (g/day)</td><td>592</td><td>1,410</td></tr><tr><td>Mean temperature (°C)</td><td>9.4</td><td>12.1</td></tr><tr><td>Rainfall per fortnight (mm)</td><td>49</td><td>32</td></tr><tr><td>Greenness (NDVI)</td><td>0.74</td><td>0.88</td></tr></table>
-      <p class="note">Gain rose with the season in both mobs, so season acts on treatment and control alike.</p></div>
-    <div class="card"><h4>What this means for the program</h4><p class="note" style="font-size:13px;margin:0">A greener paddock did not mean faster gain between mobs (rank correlation +0.23, 19 readings, not significant). Mobs are not randomised, so feed was not perfectly balanced. The crossover that began on 4 November lets each mob act as its own comparison. Paddock-level maps are held in the farm's private view.</p></div>
-  </div>
-  <div class="card"><h4>Pasture quality</h4><div class="ph">Not yet available: crude protein, aNDF and metabolisable energy by mob (two {n} samples, 4 Nov).</div></div>`,
  notes:[['y','Neither farm shows a consistent growth benefit from KleenGrow so far'],['y','Cost came in 41% to 54% under budget'],['y','Block intake is about half the model dose, so modelled abatement is small'],['p','Bowood is negative at every sale price tested; Eastbourne is positive but fragile']],
  dec:[['q','Raise block intake toward the model dose, or accept low abatement?'],['q','Add measured methane (AgScent) at Bowood to test the model?'],['q','Extend the program to a full finishing period before reporting economics?'],['q','Confirm farmer agreement before any farm-by-name sharing']],
  K:{1:{w_sf:['346.7 <small>kg</small>'],w_n:['Control 367.2 kg · 4 Nov'],adg_t:['30-Day ADG, KleenGrow vs Control'],adg_v:['-65 <small>g/day</small>','bad'],adg_d:['-5% · 1,166 vs 1,231'],adg_n:['15 Jul to 3 Nov, 54 matched days'],
@@ -745,16 +670,6 @@ eb:{gov:'Eastbourne',govFull:'Eastbourne Farm',pub:'Farm 2',idx:2,
   <tr><td>Days compared</td><td>62</td><td>123</td></tr></table>
   <p class="note">Eastbourne's gain rests on a single day's reading and is fragile. Neither farm yet supports a conclusion on economic viability.</p>`,
  net:[[10.61,15.17,18.58],G], dose:[42.3,44.0], bud:[46,59],
- p6sub:'Context for the growth result. Not yet available for this farm.',
- p6g:`<div class="grid g2">
-    <div class="card"><h4>Paddock map</h4><div class="ph">Not yet available. No Eastbourne paddock polygons have been drawn yet, so unit locations cannot be tied to paddocks.</div></div>
-    <div class="card"><h4>Season and greenness</h4><div class="ph">Not yet available. The satellite greenness and weather analysis done for Bowood has not been run for Eastbourne.</div></div>
-  </div>
-  <div class="card"><h4>Pasture quality</h4><div class="ph">Not yet available: crude protein, aNDF and metabolisable energy by mob, once Eastbourne samples are loaded (script 26).</div></div>`,
- p6p:`<div class="grid g2">
-    <div class="card"><h4>Season and greenness</h4><div class="ph">Not yet available. The satellite greenness and weather analysis done for Farm 1 has not been run for {n}.</div></div>
-    <div class="card"><h4>Pasture quality</h4><div class="ph">Not yet available: crude protein, aNDF and metabolisable energy by mob, once {n} samples are loaded.</div></div>
-  </div>`,
  notes:[['y','KleenGrow gained 4.6 kg more per head over 62 days, net +$10.61 per head at full cost (no subsidy)'],['p','The advantage is fragile: it moved between about -2 and +5 kg during the program'],['y','Cost came in 54% under budget ($0.15 against $0.329 per head per day)'],['p','Intake averaged 41 g/day against the 90 g/day the model assumes, so modelled abatement is small (6.7%)']],
  dec:[['q','Wait for Cohort 2 to reach a 30-day matched window before drawing conclusions?'],['q','Add measured methane (AgScent) to test the modelled abatement?'],['q','Draw Eastbourne paddocks so pasture can be tested as a driver of gain?'],['q','Confirm farmer agreement before any farm-by-name sharing']],
  K:{1:{w_sf:['375.1 <small>kg</small>'],w_n:['Control 386.6 kg · 28 Oct'],adg_t:['30-Day ADG, KleenGrow vs Control'],adg_v:['+21 <small>g/day</small>'],adg_d:['+2% · 1,081 vs 1,060'],adg_n:['4 to 28 Oct, 22 matched days'],
@@ -790,9 +705,6 @@ eb:{gov:'Eastbourne',govFull:'Eastbourne Farm',pub:'Farm 2',idx:2,
   <p class="note">Net return and break-even gain need weight data, so they are not shown yet.</p>`,
  p4cross:`<h4>What is needed first</h4><ul class="tick"><li><span class="p">→</span>Install OptiWeigh units on both mobs</li><li><span class="p">→</span>A first matched window needs about 30 days of weights</li><li><span class="p">→</span>New farm data joins the program-wide figures once the newest unit has been live 21 days</li></ul>`,
  net:[[0,0,0],G], dose:[23.7], bud:[0], noweights:true,
- p6sub:'Context for the growth result. Not yet available for this farm.',
- p6g:`<div class="grid g2"><div class="card"><h4>Paddock map</h4><div class="ph">Not yet available. No paddock polygons have been drawn for this farm yet.</div></div><div class="card"><h4>Season and greenness</h4><div class="ph">Not yet available. Satellite greenness and weather analysis has not been run for this farm.</div></div></div><div class="card"><h4>Pasture quality</h4><div class="ph">Not yet available: crude protein, aNDF and metabolisable energy by mob, once {n} samples are loaded.</div></div>`,
- p6p:`<div class="grid g2"><div class="card"><h4>Season and greenness</h4><div class="ph">Not yet available. Satellite greenness and weather analysis has not been run for {n}.</div></div><div class="card"><h4>Pasture quality</h4><div class="ph">Not yet available: crude protein, aNDF and metabolisable energy by mob, once {n} samples are loaded.</div></div></div>`,
  notes:[['p','Lick blocks started on 11 Oct; OptiWeigh units are not yet installed'],['p','No growth, ADG or economic result can be reported yet'],['y','Treatment and standard mobs are established: 356 and 398 head'],['p','Intake and modelled abatement are provisional and move in steps with feed-out records']],
  dec:[['q','Confirm the OptiWeigh installation date for this farm?'],['q','Agree when this farm joins the program-wide figures?'],['q','Confirm farmer agreement before any farm-by-name sharing']],
  K:{1:{w_sf:['—'],w_n:['No OptiWeigh yet'],adg_t:['ADG, KleenGrow vs Control'],adg_v:['—'],adg_d:['Awaiting OptiWeigh'],adg_n:['No weight data yet'],
@@ -851,15 +763,7 @@ function render(){
   document.getElementById('p2tbl').innerHTML=s.p2tbl;
   document.getElementById('p3read').textContent=s.p3read;
   document.getElementById('p4econ').innerHTML=s.p4econ;document.getElementById('p4cross').innerHTML=s.p4cross;
-  document.getElementById('p6sub').textContent=s.p6sub;
-  document.getElementById('p6c').innerHTML=fill(aud=='g'?s.p6g:s.p6p);
   document.querySelectorAll('.fn').forEach(e=>e.textContent=nm());
-  document.getElementById('notes_g').innerHTML=li(s.notes);document.getElementById('dec_g').innerHTML=li2(s.dec);
-  // register: selected farm first
-  const rows=REG.filter(r=>r[0]==F).concat(REG.filter(r=>r[0]!=F));
-  const trow='';
-  const reg=`<tr><th>Farm and cohort</th><th>Start</th><th>Head (KleenGrow / standard)</th><th>Days compared</th><th>Status</th></tr>`+rows.map(r=>`<tr><td>${nmOf(r[0])}, ${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td><span class="chip ${r[5]}">${r[6]}</span></td></tr>`).join('')+trow;
-  document.getElementById('reg_g').innerHTML=reg;document.getElementById('reg_p').innerHTML=reg;
   // KPIs
   document.querySelectorAll('[data-f]').forEach(e=>{const v=kv(e.dataset.f);if(!v)return;e.innerHTML=v[0];e.classList.remove('bad');if(v[1])e.classList.add('bad')});
   // charts
@@ -969,18 +873,12 @@ CFG.bw.bronote='Outer and inner samples of the same pallet differ by up to 300 m
 CFG.eb.bronote='Outer and inner samples of the same pallet differ by 293 mg/kg. Control blocks read 12 to 21 mg/kg.';
 CFG.trt.bronote='Outer 896 and inner 669 for the same pallet. Control blocks read 16 mg/kg.';
 const LABM={bw:[485.2,null],eb:[407.5,16.5],trt:[782.5,16]};
-/* Bowood pasture quality (Forage Lab Australia NIR, 4 Nov) replaces the placeholder */
-const PQ='<div class="card"><h4>Pasture quality, 4 Nov (Forage Lab Australia, NIR)</h4><table><tr><th>Mob</th><th>Crude protein (% DM)</th><th>aNDF (% DM)</th><th>ME (MJ/kg)</th></tr><tr><td>KleenGrow mob</td><td>17.2</td><td>48.2</td><td>10.15</td></tr><tr><td>Control mob</td><td>21.9</td><td>46.3</td><td>10.47</td></tr><tr><td>Difference</td><td>-4.7</td><td>+1.9</td><td>-0.32</td></tr></table><p class="note">One sampling, two samples. The KleenGrow mob\'s pasture was lower in crude protein and energy on the day, in line with the pasture report\'s note that feed was not perfectly balanced between the mobs.</p></div>';
-CFG.bw.p6g=CFG.bw.p6g.replace(/<div class="card"><h4>Pasture quality[\s\S]*$/,PQ);
-CFG.bw.p6p=CFG.bw.p6p.replace(/<div class="card"><h4>Pasture quality[\s\S]*$/,PQ);
 
 const SRC={p1:'Sources: OptiWeigh liveweight (ADG and 95% bands), lick block visit records (intake), 700 mg/kg block bromoform, Goloja et al. 2026 dose-response and Charmley et al. 2016 (modelled abatement), MLA National Heavy Steer Indicator 29 Oct 2026 and EY ACM 2026 reference price (values).',
  p2:'Sources: OptiWeigh (liveweight, 14-day rolling ADG with 95% band, 30-day and 90-day ADG). Matched dates and days for both mobs.',
  p3:'Sources: lick block visit records (intake, blocks put out), modelled abatement (700 mg/kg block bromoform, Goloja et al. 2026 dose-response, Charmley et al. 2016 baseline), Sea Forest guidance of about 1 block per 20 head, AST laboratory bromoform results (mg/kg WMB).',
  p4g:'Sources: LEL_Economics_Data (cost), economic analysis workbook (net return at full cost and $4.85/kg MLA NHSI; farmer 60.23% share shown as secondary), EY ACM 2026 reference price for illustrative abatement value.',
- p4p:'Sources: LEL_Economics_Data and the economic analysis workbook; budget planning rate from the project cost model.',
- p6:'Sources: OptiWeigh GPS, Sentinel-2 NDVI, Open-Meteo, Forage Lab Australia NIR (pasture report, 6 Nov draft).',
- p7g:'Sources: Project Plan (Deed Variation, 28 Jul 2026), Progress Report 5 (30 Sep 2026), cohort register.',p7p:'Sources: Project Plan (Deed Variation, 28 Jul 2026), Progress Report 5 (30 Sep 2026), cohort register.'};
+ p4p:'Sources: LEL_Economics_Data and the economic analysis workbook; budget planning rate from the project cost model.'};
 function addSrc(){for(const [id,t] of Object.entries(SRC)){const el=document.getElementById(id);if(el&&!el.querySelector('.src')){const p=document.createElement('p');p.className='src';p.textContent=t;el.appendChild(p)}}}
 function renderExtra(){
   const s=S(), d=D[F];
@@ -1018,15 +916,8 @@ document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>{document.quer
 document.querySelectorAll('#aud button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#aud button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
   const cur=document.querySelector('.page.on').id;aud=b.dataset.a;
   render();
-  const map={p4g:'p4p',p4p:'p4g',p7g:'p7p',p7p:'p7g'};
+  const map={p4g:'p4p',p4p:'p4g'};
   if(map[cur]&&((aud=='p'&&cur.endsWith('g'))||(aud=='g'&&cur.endsWith('p'))))showPage(map[cur]);});
-const MS=[['1','Foundation Activities','19 Jun to 27 Sep 2024','Project plan and budget, data protocols, animal ethics approval, historical data, on-farm technical leads','Drawdown 1: $1,500,000','done','COMPLETE','Approved 27 Sep 2024'],
-['2','On-Farm Induction Activities','Oct 2024 to 5 May 2025','Progress Report on feed protocols, animal induction and baseline data; quarterly stakeholder reports','Instalment 2: $600,000','done','COMPLETE','Approved; paid 5 May 2025'],
-['3','On-Farm Activities and Reporting, Phase 1','Jun to Aug 2026','Execution of Variation 1; updated Project Plan, Risk Management Plan and Agreed Budget','Drawdown 2(a) $750,000 and 2(b) $750,000','done','COMPLETE','Accepted by the Grantor'],
-['4','On-Farm Activities and Reporting, Phase 2','Jul to Aug 2026','Continuous grazing on Program farms for beef and sheep; formal Progress Report by 30 Sep 2026','Drawdown 3: $800,000','done','COMPLETE','Progress Report 5 accepted by the Grantor'],
-['5','On-Farm Activities and Reporting, Phase 3','Sep 2026 to 31 Dec 2028','Long-term pasture-based beef and sheep/wool cohorts; bi-annual Progress and Data Reports','Not drawdown-linked','live','IN PROGRESS','Under way following acceptance of Milestone 4'],
-['6','Final Project Report and Publication','Jan to 1 Feb 2029','Final Report, audited Financial Acquittal, producer handbook, economic feasibility calculator, viability report','Drawdown 4: $200,000','pend','DUE 1 FEB 2029','Not started']];
-document.querySelectorAll('table.ms').forEach(t=>t.innerHTML='<tr><th>Milestone</th><th>Period</th><th>Deliverables</th><th>Funding</th><th>Status</th></tr>'+MS.map(m=>`<tr><td>${m[0]}. ${m[1]}</td><td>${m[2]}</td><td>${m[3]}</td><td>${m[4]}</td><td><span class="chip ${m[5]}">${m[6]}</span><br><span class="note">${m[7]}</span></td></tr>`).join(''));
 /* label wide text tables so they stack on phones */
 function labelTables(){document.querySelectorAll('table').forEach(tb=>{const r0=tb.rows[0];if(!r0||r0.cells.length<4)return;tb.classList.add('stk');r0.classList.add('hd');const h=[...r0.cells].map(c=>c.textContent.trim());[...tb.rows].slice(1).forEach(r=>[...r.cells].forEach((c,i)=>c.setAttribute('data-label',h[i]||'')))})}
 /* ===== Open-cohort figures computed from the data (added 23 Nov 2026) =====
