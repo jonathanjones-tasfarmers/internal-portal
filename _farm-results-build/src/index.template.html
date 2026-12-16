@@ -470,6 +470,7 @@ th,td,ul.tick li,table.stk tr{border-color:var(--glass-line)}
     <div class="card"><h4>KleenGrow minus control: weight difference (kg)</h4><div class="chart"><canvas id="c_diff"></canvas></div></div>
     <div class="card" id="p2tbl"></div>
   </div>
+  <div class="card" id="feedq" style="margin-top:var(--gap)" hidden></div>
 </section>
 
 <!-- P3 -->
@@ -1043,7 +1044,37 @@ function polish(){
   document.querySelectorAll('.kpi').forEach(k=>{const n=k.querySelector('.n'),has=!!(n&&n.textContent.trim());k.classList.toggle('has-n',has);
     if(has){k.tabIndex=0;k.setAttribute('role','button');k.setAttribute('aria-expanded',k.classList.contains('open')?'true':'false')}else{k.removeAttribute('tabindex');k.removeAttribute('role');k.removeAttribute('aria-expanded');k.classList.remove('open')}});
 }
-const _render=render;render=function(){_render();labelTables();polish()};
+
+/* ===== Feed quality next to weight gain (added 16 Dec 2026) =====
+   Lab values copied by hand from LEL_Pasture_Quality (private layer, so the daily refresh cannot read it).
+   Add a row here when new forage lab results are loaded. ADG is the rolling 14-day ADG 14 days after sampling,
+   so it covers the fortnight the sample describes. co = the cohort the sample belongs to. */
+const PQS={bw:[{co:2,d:'2026-11-04',k:[17.2,48.2,10.15],c:[21.9,46.3,10.47]}],
+ eb:[{co:2,d:'2026-11-18',k:[11.0,57.1,9.78],c:[15.6,46.8,10.50]}],
+ trt:[{co:1,d:'2026-11-17',k:[17.1,42.5,10.83],c:[15.9,48.2,10.24]}]};
+function addDays(x,n){const t=new Date(x+'T00:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)}
+function renderFeed(){
+  const el=document.getElementById('feedq');if(!el)return;
+  const smp=(PQS[F]||[]).filter(x=>x.co==coh);if(!smp.length){el.hidden=true;el.innerHTML='';return}
+  const S2=coh==1?D[F].ser1:D[F].ser2,f1=v=>v==null?'–':v.toFixed(1),f2=v=>v==null?'–':v.toFixed(2),sg=(v,f)=>v==null?'–':(v>0?'+':'')+f(v);
+  let rows='',read=[];
+  smp.forEach(x=>{
+    const at=addDays(x.d,14),ak=S2.seafeed[at]?S2.seafeed[at][1]:null,ac=S2.control[at]?S2.control[at][1]:null;
+    const adg=v=>v==null?'–':Math.round(v).toLocaleString('en-AU');
+    const dif=(i)=>x.k[i]-x.c[i],da=(ak!=null&&ac!=null)?ak-ac:null;
+    rows+=`<tr><td>${fmtD(x.d)}, KleenGrow mob</td><td>${f1(x.k[0])}</td><td>${f1(x.k[1])}</td><td>${f2(x.k[2])}</td><td>${adg(ak)}</td></tr>`
+      +`<tr><td>${fmtD(x.d)}, control mob</td><td>${f1(x.c[0])}</td><td>${f1(x.c[1])}</td><td>${f2(x.c[2])}</td><td>${adg(ac)}</td></tr>`
+      +`<tr><td><b>Difference</b></td><td><b>${sg(dif(0),f1)}</b></td><td><b>${sg(dif(1),f1)}</b></td><td><b>${sg(dif(2),f2)}</b></td><td><b>${da==null?'–':sg(Math.round(da),v=>v.toLocaleString('en-AU'))}</b></td></tr>`;
+    const feedK=dif(2)>0.1?'better':dif(2)<-0.1?'poorer':'similar';
+    if(da==null){const first=Object.keys(S2.seafeed).sort()[0];read.push(first&&first>at?`Weights start ${fmtD(first)}, after the fortnight this ${fmtD(x.d)} sample covers, so there is no growth figure to compare.`:`Growth for the fortnight after the ${fmtD(x.d)} sample is not available yet.`)}
+    else if(feedK=='similar')read.push(`On ${fmtD(x.d)} both mobs had similar feed, so feed does not explain the growth gap.`);
+    else{const grewK=da>0?'faster':'slower',match=(feedK=='better')==(da>0);
+      read.push(`On ${fmtD(x.d)} the KleenGrow mob was on ${feedK} feed and grew ${grewK}. `+(match?'Feed may explain part of the gap.':'Feed does not explain the gap.'))}
+  });
+  el.innerHTML=`<h4>Feed quality and weight gain</h4><table><tr><th>Sample</th><th>Crude protein (% DM)</th><th>aNDF (% DM)</th><th>ME (MJ/kg DM)</th><th>14-day ADG after sampling (g/day)</th></tr>${rows}</table><p class="note">${read.join(' ')} One sample per mob, so treat this as a pointer, not a result.</p>`;
+  el.hidden=false;
+}
+const _render=render;render=function(){_render();renderFeed();labelTables();polish()};
 /* open on each farm's active (in progress) cohort; completed cohorts stay one click away */
 const activeCoh=f=>{const c=CFG[f].chip;if(c){const k=Object.keys(c).filter(k=>c[k][0]=='live').map(Number);return k.length?Math.max(...k):1}return 2};
 document.getElementById('farm').onchange=e=>{F=e.target.value;coh=activeCoh(F);render()};
