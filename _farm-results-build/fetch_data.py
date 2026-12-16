@@ -12,6 +12,7 @@ Shape of data.json (per farm key bw, eb, trt):
   em1 / em2    modelled SeaFeed (KleenGrow) emissions rows: {date: [abatement_rate, intake_g_per_hd_day, methane_abated_g_per_hd_day,
                bromoform_mg_per_kg_dmi, intake_g_per_kg_lw]}  (the last two added 24 Nov 2026; None with no liveweight)
   ctl2         [0, latest standard-block intake] for cohort 2 (None when there is no cohort 2)
+  pq           forage lab results: {sample_date: {treatment: [crude_protein_pct_dm, andf_pct_dm, me_mj_per_kg]}}
   cost1/cost2  cumulative cost: {treatment: {date: [cost_per_head_day_aud, cost_per_head_aud]}} (cohort 2: [cost_per_head_aud])
 """
 import json, os, sys, urllib.parse, urllib.request
@@ -123,13 +124,23 @@ def intensity(farm):
     return out
 
 
+# Pasture quality (added 16 Dec 2026): forage lab results per mob from the public LEL_Pasture_Quality_Public
+# view (no mob IDs, lab IDs or report files). {sample_date: {treatment: [crude_protein_pct_dm, andf_pct_dm, me_mj_per_kg]}}
+def pasture(farm):
+    out = {}
+    for a in query("LEL_Pasture_Quality_Public", f"farm_name='{farm}'",
+                   "sample_date_label,treatment,crude_protein_pct_dm,andf_pct_dm,me_mj_per_kg", "sample_date_label"):
+        out.setdefault(a["sample_date_label"], {})[a["treatment"]] = [a["crude_protein_pct_dm"], a["andf_pct_dm"], a["me_mj_per_kg"]]
+    return out
+
+
 data = {}
 for key, (f1, f2) in FARMS.items():
     em1, _ = emissions(f1)
     em2, ctl2 = emissions(f2)
     data[key] = {"ser1": weights(f1), "ser2": weights(f2), "em1": em1, "em2": em2, "ctl2": ctl2,
                  "cost1": costs(f1, False), "cost2": costs(f2, True),
-                 "int1": intensity(f1), "int2": intensity(f2)}
+                 "int1": intensity(f1), "int2": intensity(f2), "pq": pasture(f1)}
     print(key, {k: (len(v) if hasattr(v, "__len__") and v is not None else v) for k, v in data[key].items()})
 CAP = sys.argv[1] if len(sys.argv) > 1 else None
 

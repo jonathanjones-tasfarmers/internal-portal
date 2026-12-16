@@ -1046,16 +1046,18 @@ function polish(){
 }
 
 /* ===== Feed quality next to weight gain (added 16 Dec 2026) =====
-   Lab values copied by hand from LEL_Pasture_Quality (private layer, so the daily refresh cannot read it).
-   Add a row here when new forage lab results are loaded. ADG is the rolling 14-day ADG 14 days after sampling,
-   so it covers the fortnight the sample describes. co = the cohort the sample belongs to. */
-const PQS={bw:[{co:2,d:'2026-11-04',k:[17.2,48.2,10.15],c:[21.9,46.3,10.47]}],
- eb:[{co:2,d:'2026-11-18',k:[11.0,57.1,9.78],c:[15.6,46.8,10.50]}],
- trt:[{co:1,d:'2026-11-17',k:[17.1,42.5,10.83],c:[15.9,48.2,10.24]}]};
+   Lab values come from the public LEL_Pasture_Quality_Public view via fetch_data.py (D[farm].pq), so new
+   samples appear on the next daily refresh. ADG is the rolling 14-day ADG 14 days after sampling, so it covers
+   the fortnight the sample describes. A sample belongs to Cohort 2 if it falls on or after that farm's first
+   Cohort 2 weight, otherwise Cohort 1. */
+function pqSamples(f){
+  const pq=D[f].pq||{},c2=Object.keys(D[f].ser2.seafeed).sort()[0];
+  return Object.keys(pq).sort().filter(x=>pq[x].seafeed&&pq[x].control).map(x=>({co:c2&&x>=c2?2:1,d:x,k:pq[x].seafeed,c:pq[x].control}));
+}
 function addDays(x,n){const t=new Date(x+'T00:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)}
 function renderFeed(){
   const el=document.getElementById('feedq');if(!el)return;
-  const smp=(PQS[F]||[]).filter(x=>x.co==coh);if(!smp.length){el.hidden=true;el.innerHTML='';return}
+  const smp=pqSamples(F).filter(x=>x.co==coh);if(!smp.length){el.hidden=true;el.innerHTML='';return}
   const S2=coh==1?D[F].ser1:D[F].ser2,f1=v=>v==null?'–':v.toFixed(1),f2=v=>v==null?'–':v.toFixed(2),sg=(v,f)=>v==null?'–':(v>0?'+':'')+f(v);
   let rows='',read=[];
   smp.forEach(x=>{
