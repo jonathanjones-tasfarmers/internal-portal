@@ -519,28 +519,31 @@ window.SPKpi = (function(){
     });
   }
 
-  // OptiWeigh's own KleenGrow vs Control comparison, newest day's rows (written daily
-  // by 01. Optiweigh_Liveweight_Sync_v2.py). Non-fatal: the card falls back to the
-  // older figure if this is unavailable.
+  // Cohort-wide ADG advantage (2026-12-18, per Jono: "change the ADG Advantage, 90 days to a
+  // cohort wide advantage"). Each farm's start-to-date row in LEL_ADG_Comparison
+  // (window_days 9999, written daily by 04. Economics_Pipeline.py): each mob's weight gain
+  // since its cohort's start, divided by days. Same method as the whole-Project headline
+  // tile and the public Data page, just for one farm's current cohort. Newest row per farm.
   function fetchAdgComparison(){
     return q(ADG_COMPARISON_URL, {
-      where: "1=1",
-      outFields: "comparison_date,farm_name,window_days,diff_pct,eligible,farms_included",
+      where: "window_days=9999",
+      outFields: "comparison_date,farm_name,window_days,diff_pct,eligible,seafeed_adg,control_adg",
       orderByFields: "comparison_date DESC", resultRecordCount: "200", f: "json"
     }).then(function(data){
-      var rows = data.features.map(function(f){ return f.attributes; });
-      if (!rows.length) return [];
-      return rows.filter(function(r){ return r.comparison_date === rows[0].comparison_date; });
+      var seen = {}, rows = [];
+      data.features.forEach(function(f){ var a = f.attributes; if (!seen[a.farm_name]) { seen[a.farm_name] = 1; rows.push(a); } });
+      return rows;
     }).catch(function(err){ console.warn('ADG comparison unavailable:', err); return []; });
   }
-  var OW_ROWS = [];
-  // Staple window (2026-10-02, per Jono): 90 days, then 30, then 14 where a farm lacks the data.
-  var OW_LONGEST_FIRST = [90, 30, 14];
-  function owUsable(r){ return !!(r && r.eligible === 'Y' && r.diff_pct != null); }
-  function owRow(farm, win){
-    for (var i = 0; i < OW_ROWS.length; i++) if (OW_ROWS[i].farm_name === farm && OW_ROWS[i].window_days === win) return OW_ROWS[i];
+  var COHORT_ROWS = [];
+  function cohortRow(farm){
+    for (var i = 0; i < COHORT_ROWS.length; i++) if (COHORT_ROWS[i].farm_name === farm) return COHORT_ROWS[i];
     return null;
   }
+  // A cohort-to-date % is only shown once both mobs have a believable gain rate: early in a
+  // cohort one thin set of weighings can give a mob a near-zero rate and a % in the thousands.
+  var COHORT_MIN_DAYS = 21, COHORT_MIN_GPD = 200;
+  function gpd(v){ return Math.round(v).toLocaleString('en-AU'); }
   function signedPct(v, d){ return (v >= 0 ? '+' : '\u2212') + Math.abs(v).toFixed(d == null ? 1 : d) + '%'; }
 
   // 2026-11-13: a new cohort (e.g. "Bowood Farm - Cohort 2") has no consumption rate until its
@@ -731,29 +734,29 @@ window.SPKpi = (function(){
     var sfEconPrev = econPrevByKey[farm + '|seafeed'];
     var ctEconPrev = econPrevByKey[farm + '|control'];
 
-    // ADG advantage: OptiWeigh's 90-day figure (30 then 14 days if this farm lacks
-    // the data), with the other windows listed beside it. Falls back to the older since-trial-start figure if there is no
-    // OptiWeigh comparison yet.
+    // ADG advantage, cohort to date (2026-12-18, replaces the 90-day OptiWeigh figure).
     var adgClass = 'muted';
     var adgValue = 'Not enough data yet';
     var adgNote = '';
-    var adgLabel = 'ADG advantage';
-    var owBest = null;
-    for (var wi = 0; wi < OW_LONGEST_FIRST.length && !owBest; wi++) {
-      var cand = owRow(farm, OW_LONGEST_FIRST[wi]);
-      if (owUsable(cand)) owBest = cand;
+    var adgLabel = 'ADG advantage, cohort to date';
+    var cr = cohortRow(farm);
+    var sfR = null, ctR = null, pct = null;
+    if (cr && cr.eligible === 'Y' && cr.diff_pct != null && cr.seafeed_adg != null && cr.control_adg != null) {
+      sfR = cr.seafeed_adg; ctR = cr.control_adg; pct = cr.diff_pct;
+    } else if (sfEcon && ctEcon && sfEcon.days_of_data && ctEcon.days_of_data) {
+      pct = computeFarmAdgPct(sfEcon, ctEcon);
+      if (pct != null) { sfR = sfEcon.weight_gain_kg_per_head / sfEcon.days_of_data * 1000; ctR = ctEcon.weight_gain_kg_per_head / ctEcon.days_of_data * 1000; }
     }
-    if (owBest) {
-      adgLabel = 'ADG advantage, ' + owBest.window_days + ' days';
-      adgValue = signedPct(owBest.diff_pct);
-      adgClass = owBest.diff_pct >= 0 ? 'ok' : 'neg';
-      adgNote = 'KleenGrow vs Control, OptiWeigh';
-    } else {
-      var adgPct = computeFarmAdgPct(sfEcon, ctEcon);
-      if (adgPct != null) {
-        adgValue = signedPct(adgPct);
-        adgClass = adgPct >= 0 ? 'ok' : 'neg';
-        adgNote = 'KleenGrow vs Control, since program start';
+    var days = (sfEcon && ctEcon && sfEcon.days_of_data && ctEcon.days_of_data) ? Math.min(sfEcon.days_of_data, ctEcon.days_of_data) : null;
+    if (pct != null) {
+      var dayTxt = days != null ? ', ' + days + ' days' : '';
+      if ((days != null && days < COHORT_MIN_DAYS) || Math.min(sfR, ctR) < COHORT_MIN_GPD) {
+        adgValue = 'Too early to call';
+        adgNote = 'KleenGrow ' + gpd(sfR) + ' vs Control ' + gpd(ctR) + ' g/day so far' + dayTxt;
+      } else {
+        adgValue = signedPct(pct);
+        adgClass = pct >= 0 ? 'ok' : 'neg';
+        adgNote = 'KleenGrow ' + gpd(sfR) + ' vs Control ' + gpd(ctR) + ' g/day' + dayTxt;
       }
     }
 
@@ -820,7 +823,7 @@ window.SPKpi = (function(){
     var usageHistory = results[0];
     var orders = results[1];
     var econRows = results[2];
-    OW_ROWS = results[3] || [];
+    COHORT_ROWS = results[3] || [];
 
     var farms = Array.from(new Set(usageHistory.map(function(r){ return r.trial_site; }))).sort();
     farms = LELPortal.split(farms).current; // closed cohorts are in each page's Archive (2026-11-25)
