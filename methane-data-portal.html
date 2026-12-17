@@ -252,7 +252,6 @@
   .pj-chart-key span::before { content: ""; display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; background: var(--c); }
   .pj-chart-key span.dash::before { background: repeating-linear-gradient(90deg, var(--c) 0 4px, transparent 4px 7px); }
   .pj-chart-box { position: relative; height: 260px; }
-  .pj-card details.lp-fold { margin-top: 14px; }
   .pj-err { font-size: 13px; color: var(--text-muted); }
 
   /* ---- AgScent section (merged in from agscent-methane-portal.html, 2026-11-25) ---- */
@@ -498,9 +497,6 @@
         </div>
       </div>
     </div>
-    <details class="lp-fold lp-fold-inline"><summary>How this projection is worked out</summary><div class="lp-fold-body" id="pj-method">
-      <p>Loading&hellip;</p>
-    </div></details>
   </div>
 
   <p class="mt-section-label" style="margin-top:8px;">Farms, current cohorts</p>
@@ -1932,7 +1928,7 @@
 //   - LEL_Model_Assumptions_Public: the dose model constants, so this card
 //     uses exactly what lel_abatement.py uses.
 //   - LEL_Industry_Benchmarks: AR5 GWP (28 if unavailable).
-// Simplifications (also written in the card's method fold): cattle keep
+// Simplifications: cattle keep
 // today's average baseline; sheep get the same % cut on a 50 kg animal's
 // baseline; head numbers start from today's and head for the next roadmap
 // quarter. Nothing is written back anywhere.
@@ -2072,16 +2068,6 @@
     });
   }
 
-  function methodText(){
-    var m = D.model, dmi = D.baseline / m.my;
-    $('pj-method').innerHTML =
-      '<p><b>Starting point.</b> ' + tonnes(D.co2eNow) + ' t CO2e abated to ' + longDate(D.today) + ', the same whole-Project figure as the snapshot above. About ' + fmt(D.headNow) + ' cattle are on KleenGrow now (animal-days added per day over the last week), eating ' + fmt(D.intakeNow, 1) + ' g of block a day on average.</p>' +
-      '<p><b>Abatement rate.</b> The same dose model the daily pipeline uses: bromoform eaten = intake &times; ' + fmt(m.block) + ' mg per kg of block, divided by dry matter intake (' + fmt(m.dmiPct * 100, 1) + '% of liveweight; today&rsquo;s average is ' + fmt(dmi, 1) + ' kg a day). Cut = ' + m.a + ' + ' + m.b + ' &times; dose (Goloja et al. 2026, beef), with the dose capped at ' + m.maxDose + ' mg/kg. Cattle keep today&rsquo;s average baseline of ' + fmt(D.baseline, 0) + ' g of methane a day (Charmley, ' + m.my + ' g per kg of dry matter).</p>' +
-      '<p><b>Head numbers.</b> &ldquo;Follow the roadmap&rdquo; starts from today&rsquo;s cattle and draws a straight line to each later quarter-end target in LEL_Onboarding_Targets, read as head on feed. Sheep start from zero. &ldquo;Stay at today&rsquo;s&rdquo; keeps today&rsquo;s cattle and adds no sheep.</p>' +
-      '<p><b>Sheep.</b> No sheep model exists yet. Sheep get the same % cut as cattle at the chosen intake, on the baseline of a ' + SHEEP_LW_KG + ' kg animal (' + fmt(SHEEP_LW_KG * m.dmiPct * m.my, 1) + ' g of methane a day). Treat the sheep share as a rough guide.</p>' +
-      '<p><b>Before the new intake starts</b>, every day uses today&rsquo;s intake. CO2e uses the AR5 100-year factor (' + D.gwp + '). This is a modelled projection of enteric methane while animals are in the Project, not a measurement. The 16,360 t comparison is the estimate in the 2024 proposal; Deed of Variation 1 replaced that plan, and the Deed sets no tonnage target.</p>';
-  }
-
   function wire(){
     $('pj-intake').addEventListener('input', render);
     $('pj-set-today').addEventListener('click', function(){ $('pj-intake').value = Math.round(D.intakeNow); render(); });
@@ -2135,7 +2121,7 @@
         my: a.charmley_my_g_per_kg_dmi || 20.7, dmiPct: a.dmi_pct_of_bodyweight || 0.025
       }
     };
-    wire(); methodText(); render();
+    wire(); render();
   }).catch(function(err){
     console.error('Projection load failed:', err);
     $('pj-results').innerHTML = '<p class="pj-err">Could not load the figures for the projection. Try refreshing the page.</p>';
